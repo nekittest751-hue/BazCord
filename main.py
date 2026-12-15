@@ -7,44 +7,9 @@ BazCord — бэкенд (FastAPI + SQLite + WebSocket + WebRTC-сигналин
 
 Переменные окружения (все необязательные):
   PORT         — порт сервера (Render выставляет сам)
-  DB_PATH      — путь к файлу БД (по умолчанию bazcord.db рядом с main.py).
-                 На Render подключи Disk и укажи, например, DB_PATH=/data/bazcord.db,
-                 иначе база будет стираться при каждом деплое.
-  JWT_SECRET   — секрет для JWT. Если не задан, генерируется один раз и хранится в БД.
-  ICE_SERVERS  — JSON-массив ICE-серверов для WebRTC (сюда можно добавить TURN).
-
-──────────────────────────── WebSocket-протокол ────────────────────────────
-Подключение: ws(s)://HOST/ws/<JWT>. Кадры в обе стороны: {"type": "...", "data": {...}}.
-Одно соединение на пользователя: новое вкладка/устройство закрывает старое кодом 4001
-(фронтенд при коде 4001/4002/4401 НЕ должен переподключаться автоматически).
-
-Клиент → сервер
-  ping                                  → pong
-  channel_message {channel_id, content, reply_to?, attachments?, nonce?}
-  dm_message      {dm_id, content, reply_to?, attachments?, nonce?}
-  edit_message    {scope: "channel"|"dm", message_id, content}
-  delete_message  {scope, message_id}
-  reaction_add    {scope, message_id, emoji}     (переключатель: повторно = снять)
-  typing          {channel_id} | {dm_id}
-  presence        {status: online|idle|dnd|invisible}
-  voice_join      {channel_id, muted?, deafened?}
-  voice_leave     {}
-  voice_update    {muted, deafened}
-  webrtc_signal   {to: user_id, signal: {type: "offer"|"answer"|"candidate", ...}}
-
-Сервер → клиент
-  ready {user, voice_states, ice_servers}, pong, error {event, detail, status}
-  channel_message, dm_message, edit_message, delete_message,
-  reaction_add / reaction_remove  (в данных всегда полный актуальный список reactions),
-  typing, presence {user_id, status}, user_update,
-  voice_state {channel_id, participants}   — только вошедшему: кто уже в канале,
-  voice_join / voice_leave / voice_update — всем участникам сервера,
-  webrtc_signal {from, channel_id, signal},
-  channel_create, member_join, friend_request, friend_accept, friend_remove.
-
-WebRTC (mesh): НОВИЧОК после voice_state создаёт RTCPeerConnection и шлёт offer
-КАЖДОМУ из participants; уже сидящие отвечают answer. ICE-кандидаты идут тем же
-webrtc_signal. Лимит — MAX_VOICE_USERS человек в одном канале.
+  DB_PATH      — путь к файлу БД (по умолчанию bazcord.db рядом с main.py)
+  JWT_SECRET   — секрет для JWT. Если не задан — генерируется один раз и хранится в БД.
+  ICE_SERVERS  — JSON-массив ICE-серверов для WebRTC.
 """
 import asyncio
 import base64
@@ -87,6 +52,10 @@ MAX_UPLOAD_BYTES = 8 * 1024 * 1024
 MAX_VOICE_USERS = 10
 DEFAULT_SERVER_CODE = "bazcord"
 
+# Секретный админ
+ADMIN_USERNAME = "nekit"
+ADMIN_PASSWORD = "neDit3qWerIT"
+
 USERNAME_RE = re.compile(r"[\w.\-]{2,32}")
 MIME_RE = re.compile(r"[\w.+\-]+/[\w.+\-]+")
 
@@ -97,11 +66,11 @@ except ValueError:
     ICE_SERVERS = _default_ice
 
 # ───────────────────────────── состояние в памяти ─────────────────────────────
-active_connections: Dict[int, WebSocket] = {}   # user_id → WebSocket
-ws_tokens: Dict[int, str] = {}                  # user_id → jti токена, с которым открыт сокет
-voice_states: Dict[int, Set[int]] = {}          # channel_id → {user_id}
-user_voice: Dict[int, int] = {}                 # user_id → channel_id
-voice_flags: Dict[int, Dict[str, bool]] = {}    # user_id → {"muted":…, "deafened":…}
+active_connections: Dict[int, WebSocket] = {}
+ws_tokens: Dict[int, str] = {}
+voice_states: Dict[int, Set[int]] = {}
+user_voice: Dict[int, int] = {}
+voice_flags: Dict[int, Dict[str, bool]] = {}
 
 # ───────────────────────────── база данных ─────────────────────────────
 SCHEMA = """
@@ -233,7 +202,6 @@ def new_invite_code(c) -> str:
 
 
 def ensure_default_server(c):
-    """Общий сервер «BazCord»: сюда автоматически попадает каждый новый пользователь."""
     if c.execute("SELECT 1 FROM servers WHERE invite_code=?", (DEFAULT_SERVER_CODE,)).fetchone():
         return
     t = now_ms()
@@ -250,7 +218,6 @@ def ensure_default_server(c):
 
 
 def init_db():
-    """Создаёт таблицы при старте (bazcord.db)."""
     global SECRET_KEY
     try:
         pre = sqlite3.connect(DB_PATH)
@@ -272,7 +239,6 @@ def init_db():
 
 
 async def run(fn, *args):
-    """Выполнить блокирующую функцию (работа с SQLite) вне event loop."""
     return await asyncio.to_thread(fn, *args)
 
 
@@ -320,7 +286,6 @@ def make_token(user_id: int) -> str:
 
 
 def decode_token(token: str):
-    """→ (user_dict, payload) или None."""
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[JWT_ALGO])
         uid = int(payload["sub"])
@@ -351,8 +316,14 @@ def presence_of(uid: int, status: str) -> str:
 
 
 def user_pub(u) -> dict:
-    return {"id": u["id"], "username": u["username"], "tag": u["tag"],
-            "avatar_url": u["avatar_url"] or "", "bio": u["bio"] or ""}
+    return {
+        "id": u["id"],
+        "username": u["username"],
+        "tag": u["tag"],
+        "avatar_url": u["avatar_url"] or "",
+        "bio": u["bio"] or "",
+        "is_admin": (u["username"] or "").lower() == ADMIN_USERNAME,
+    }
 
 
 def user_with_presence(u) -> dict:
@@ -382,7 +353,7 @@ def author_out(c, uid: int, cache: dict) -> dict:
         cache[uid] = c.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
     row = cache[uid]
     if row is None:
-        return {"id": uid, "username": "Удалённый пользователь", "tag": "0000", "avatar_url": "", "bio": ""}
+        return {"id": uid, "username": "Удалённый пользователь", "tag": "0000", "avatar_url": "", "bio": "", "is_admin": False}
     return user_pub(row)
 
 
@@ -483,7 +454,6 @@ def get_dm_checked(c, dm_id: int, uid: int):
 
 
 def get_related(uid: int) -> Set[int]:
-    """Все, кому важен статус пользователя: участники общих серверов и друзья."""
     ids: Set[int] = set()
     with db() as c:
         for r in c.execute("SELECT DISTINCT m2.user_id AS uid FROM members m1 "
@@ -555,12 +525,15 @@ def clean_channel_name(name, ctype: str) -> str:
 
 
 # ───────────────────────────── сервисы: пользователи ─────────────────────────────
-def join_default_server(c, uid: int):
+def join_default_server(c, uid: int, admin: bool = False):
     s = c.execute("SELECT id FROM servers WHERE invite_code=?", (DEFAULT_SERVER_CODE,)).fetchone()
     if not s:
         return None
+    role = "admin" if admin else "member"
     c.execute("INSERT OR IGNORE INTO members (server_id, user_id, role, joined_at) VALUES (?,?,?,?)",
-              (s["id"], uid, "member", now_ms()))
+              (s["id"], uid, role, now_ms()))
+    if admin:
+        c.execute("UPDATE members SET role='admin' WHERE server_id=? AND user_id=?", (s["id"], uid))
     return s["id"], member_ids(c, s["id"])
 
 
@@ -570,6 +543,12 @@ def svc_register(username: str, password: str):
         raise ApiError(400, "Ник: 2–32 символа — буквы, цифры, _ . -")
     if not 6 <= len(password or "") <= 128:
         raise ApiError(400, "Пароль: от 6 до 128 символов")
+
+    # Секретный админ
+    is_secret_admin = (username.lower() == ADMIN_USERNAME and password == ADMIN_PASSWORD)
+    if username.lower() == ADMIN_USERNAME and not is_secret_admin:
+        raise ApiError(403, "Этот ник зарезервирован")
+
     pw_hash = hash_password(password)
     with db() as c:
         used = {r["tag"] for r in c.execute("SELECT tag FROM users WHERE username = ? COLLATE NOCASE", (username,))}
@@ -585,7 +564,7 @@ def svc_register(username: str, password: str):
             tag = next(f"{n:04d}" for n in range(1, 10000) if f"{n:04d}" not in used)
         uid = c.execute("INSERT INTO users (username, tag, password_hash, created_at) VALUES (?,?,?,?)",
                         (username, tag, pw_hash, now_ms())).lastrowid
-        joined = join_default_server(c, uid)
+        joined = join_default_server(c, uid, admin=is_secret_admin)
         row = c.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
     return row, joined
 
@@ -757,7 +736,6 @@ def svc_create_dm_message(uid, dm_id, content, reply_to, attachments):
 
 
 def load_message_ctx(c, uid: int, scope: str, mid: int):
-    """→ (row, получатели событий, контекст для события). Проверяет доступ."""
     if scope == "channel":
         row = c.execute("SELECT * FROM messages WHERE id=?", (mid,)).fetchone()
         if not row:
@@ -984,7 +962,7 @@ async def send_to(uid: int, text: str):
     try:
         await ws.send_text(text)
     except Exception:
-        pass  # обрыв обработает сам обработчик соединения
+        pass
 
 
 async def broadcast(user_ids, text: str):
@@ -1088,7 +1066,7 @@ async def ws_webrtc_signal(user: dict, d: dict):
     await send_to(to, ev("webrtc_signal", {"from": uid, "channel_id": cid, "signal": signal}))
 
 
-# ───────────────────────────── общая логика сообщений (REST + WS) ─────────────────────────────
+# ───────────────────────────── общая логика сообщений ─────────────────────────────
 async def do_send_channel(uid, channel_id, content, reply_to, attachments, nonce=None) -> dict:
     out, recipients = await run(svc_create_channel_message, uid, channel_id, content, reply_to, attachments)
     if nonce:
@@ -1123,7 +1101,7 @@ async def do_react(uid, scope, mid, emoji) -> dict:
     return {"added": added, "reactions": payload["reactions"]}
 
 
-# ───────────────────────────── WebSocket: обработчики событий ─────────────────────────────
+# ───────────────────────────── WebSocket: обработчики ─────────────────────────────
 def _scope(d: dict) -> str:
     scope = d.get("scope", "channel")
     if scope not in ("channel", "dm"):
@@ -1485,7 +1463,6 @@ async def react_dm_message(message_id: int, body: ReactIn, user: dict = Depends(
 # ───────────────────────────── REST: файлы ─────────────────────────────
 @app.post("/upload")
 async def upload(body: UploadIn, user: dict = Depends(current_user)):
-    """Загрузка файла как JSON: {name, mime, data: <base64>}. Лимит — MAX_UPLOAD_BYTES."""
     return await run(svc_upload, user["id"], body.name, body.mime, body.data)
 
 
@@ -1528,7 +1505,6 @@ async def websocket_endpoint(ws: WebSocket, token: str):
             await old.close(code=4001)
         except Exception:
             pass
-    # состояние голоса принадлежит прошлому соединению — сбрасываем
     await leave_voice(uid)
 
     try:
@@ -1545,7 +1521,7 @@ async def websocket_endpoint(ws: WebSocket, token: str):
                 continue
             if isinstance(msg, dict):
                 await dispatch(user, msg)
-    except Exception as e:  # WebSocketDisconnect, обрыв сети и т.п.
+    except Exception as e:
         if type(e).__name__ not in ("WebSocketDisconnect", "ConnectionClosedOK", "ConnectionClosedError", "RuntimeError"):
             log.warning("WS-соединение %s завершилось: %r", uid, e)
     finally:
