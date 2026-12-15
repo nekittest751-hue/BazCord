@@ -137,6 +137,9 @@ img{max-width:100%;display:block}
 /* PROFILE */
 .prof{height:60px;flex-shrink:0;background:var(--panel);display:flex;align-items:center;
   gap:8px;padding:0 8px;border-top:1px solid var(--line2)}
+.prof-main{display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer;
+  border-radius:5px;padding:2px 4px}
+.prof-main:hover{background:var(--hover)}
 .av{width:36px;height:36px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;
   color:#fff;font-weight:700;position:relative;overflow:hidden;background:var(--brand);font-size:14px}
 .av img{width:100%;height:100%;object-fit:cover}
@@ -177,7 +180,7 @@ img{max-width:100%;display:block}
   border-radius:5px;transition:background .12s}
 .msg:hover{background:rgba(0,0,0,.06)}
 .msg.cont{margin-top:1px}
-.msg .av{width:40px;height:40px;margin-top:2px;font-size:16px}
+.msg .av{width:40px;height:40px;margin-top:2px;font-size:16px;cursor:pointer}
 .msg.cont .av{visibility:hidden}
 .msg-body{flex:1;min-width:0}
 .msg-meta{display:flex;align-items:baseline;gap:8px;margin-bottom:1px;flex-wrap:wrap}
@@ -248,8 +251,8 @@ img{max-width:100%;display:block}
 .friends h3{margin:24px 0 10px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
 .fr-row{display:flex;align-items:center;gap:12px;padding:10px;border-top:1px solid var(--line)}
 .fr-row:last-child{border-bottom:1px solid var(--line)}
-.fr-row .av{width:40px;height:40px}
-.fr-info{flex:1;min-width:0}
+.fr-row .av{width:40px;height:40px;cursor:pointer}
+.fr-info{flex:1;min-width:0;cursor:pointer}
 .fr-name{color:#fff;font-weight:600;font-size:14.5px;display:flex;align-items:center;gap:4px}
 .fr-name .crown{font-size:14px;color:var(--gold)}
 .fr-stat{color:var(--muted);font-size:12px}
@@ -271,7 +274,7 @@ img{max-width:100%;display:block}
 .mod{position:fixed;inset:0;z-index:200;display:none;place-items:center;padding:16px;
   background:rgba(0,0,0,.7);backdrop-filter:blur(4px)}
 .mod.on{display:grid}
-.mod-box{width:100%;max-width:440px;background:var(--bg);border-radius:12px;padding:26px;
+.mod-box{width:100%;max-width:460px;background:var(--bg);border-radius:12px;padding:26px;
   box-shadow:0 12px 40px rgba(0,0,0,.6);position:relative;max-height:90vh;overflow-y:auto;
   animation:pop .25s cubic-bezier(.2,1,.3,1)}
 .mod-box h2{margin:0 0 8px;color:#fff;font-size:20px}
@@ -279,11 +282,12 @@ img{max-width:100%;display:block}
 .mod-box label{display:block;margin:14px 0 6px;color:#b5bac1;font-size:11px;
   font-weight:800;text-transform:uppercase;letter-spacing:.3px}
 .mod-box input,.mod-box select,.mod-box textarea{width:100%;padding:11px 12px;
-  background:var(--rail);border:1px solid #111;border-radius:var(--radius-sm);color:#fff}
+  background:var(--rail);border:1px solid #111;border-radius:var(--radius-sm);color:#fff;
+  display:block}
 .mod-box input:focus,.mod-box select:focus,.mod-box textarea:focus{border-color:var(--brand)}
 .mod-box textarea{resize:vertical;min-height:80px}
 .mod-close{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;
-  color:var(--muted);font-size:20px;display:grid;place-items:center}
+  color:var(--muted);font-size:20px;display:grid;place-items:center;z-index:2}
 .mod-close:hover{background:var(--hover);color:#fff}
 
 /* SETTINGS TABS */
@@ -295,6 +299,9 @@ img{max-width:100%;display:block}
 .sect:first-of-type{margin-top:0;padding-top:0;border-top:0}
 .sect h3{margin:0 0 4px;color:#fff;font-size:14px}
 .sect .hint{color:var(--muted);font-size:12px;margin:0 0 12px}
+.cur-name{display:flex;align-items:center;gap:10px;padding:11px 12px;background:var(--rail);
+  border:1px solid var(--line);border-radius:var(--radius-sm);color:#fff;font-weight:600;
+  overflow-wrap:anywhere}
 .dev{display:flex;align-items:flex-start;gap:10px;padding:10px;background:var(--rail);
   border:1px solid var(--line);border-radius:8px;margin-bottom:8px}
 .dev-info{flex:1;min-width:0}
@@ -304,6 +311,34 @@ img{max-width:100%;display:block}
 .dev button{flex-shrink:0;padding:6px 10px;border-radius:5px;font-size:12px;font-weight:600;
   background:#4e5058;color:#fff}
 .dev button:hover{background:var(--red)}
+
+/* PROFILE CARD */
+.pf-banner{height:96px;border-radius:8px 8px 0 0;margin:-26px -26px 0;
+  background:linear-gradient(135deg,#5865f2,#23a55a)}
+.pf-av{width:88px;height:88px;border-radius:50%;border:6px solid var(--bg);
+  margin:-46px 0 0;display:grid;place-items:center;font-size:30px;font-weight:800;color:#fff;
+  position:relative;overflow:hidden;background:var(--brand);box-sizing:content-box}
+.pf-av img{width:100%;height:100%;object-fit:cover}
+.pf-head{display:flex;align-items:flex-start;gap:12px}
+.pf-id{flex:1;min-width:0;padding-top:8px}
+.pf-name{color:#fff;font-size:20px;font-weight:800;overflow-wrap:anywhere;display:flex;
+  align-items:center;gap:6px;flex-wrap:wrap}
+.pf-name .crown{font-size:16px;color:var(--gold)}
+.pf-sub{color:var(--muted);font-size:12.5px;margin-top:3px;display:flex;gap:8px;flex-wrap:wrap}
+.pf-badge{background:var(--rail);border:1px solid var(--line);border-radius:20px;
+  padding:2px 9px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.pf-badge.on{color:var(--green);border-color:rgba(35,165,90,.4)}
+.pf-badge.idle{color:var(--yellow);border-color:rgba(240,178,50,.4)}
+.pf-badge.dnd{color:var(--red);border-color:rgba(242,63,67,.4)}
+.pf-badge.off{color:var(--muted)}
+.pf-sep{height:1px;background:var(--line);margin:16px 0}
+.pf-lbl{color:#b5bac1;font-size:11px;font-weight:800;text-transform:uppercase;
+  letter-spacing:.3px;margin-bottom:6px}
+.pf-bio{color:var(--text);font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.pf-bio.mute{color:var(--muted);font-style:italic}
+.pf-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+.pf-actions .btn{flex:1;min-width:120px;width:auto}
+.pf-actions .btn:disabled{opacity:.5}
 
 /* Upload avatars */
 .upload{
@@ -432,10 +467,12 @@ img{max-width:100%;display:block}
       </div>
     </div>
     <div class="prof">
-      <div class="av" id="meAv">?</div>
-      <div class="prof-info">
-        <div class="prof-name" id="meNm">—</div>
-        <div class="prof-stat" id="meSt">—</div>
+      <div class="prof-main" id="profMain">
+        <div class="av" id="meAv">?</div>
+        <div class="prof-info">
+          <div class="prof-name" id="meNm">—</div>
+          <div class="prof-stat" id="meSt">—</div>
+        </div>
       </div>
       <div class="prof-btns">
         <button class="ibtn" id="profBtn" title="Настройки">⚙</button>
@@ -528,6 +565,39 @@ img{max-width:100%;display:block}
   </div>
 </div>
 
+<!-- PROFILE VIEW -->
+<div class="mod" id="modProfile">
+  <div class="mod-box">
+    <button class="mod-close" data-close="modProfile">✕</button>
+    <div class="pf-banner" id="pfBanner"></div>
+    <div class="pf-head">
+      <div class="pf-av" id="pfAv"></div>
+      <div class="pf-id">
+        <div class="pf-name" id="pfName"></div>
+        <div class="pf-sub" id="pfSub"></div>
+      </div>
+    </div>
+    <div class="pf-sep"></div>
+    <div class="pf-lbl">О себе</div>
+    <div class="pf-bio" id="pfBio"></div>
+    <div class="pf-actions" id="pfActions"></div>
+  </div>
+</div>
+
+<!-- CHANGE USERNAME -->
+<div class="mod" id="modUser">
+  <div class="mod-box">
+    <button class="mod-close" data-close="modUser">✕</button>
+    <h2>Сменить юзернейм</h2>
+    <p>Ник: 2–32 символа — буквы, цифры, _ . -</p>
+    <label>Новый юзернейм</label>
+    <input id="setUserIn" maxlength="32" placeholder="new_nick">
+    <label>Текущий пароль</label>
+    <input id="setUserPass" type="password" maxlength="128">
+    <button class="btn btn-primary" id="setUserGo" style="margin-top:20px">Сменить юзернейм</button>
+  </div>
+</div>
+
 <div class="mod" id="modSet">
   <div class="mod-box">
     <button class="mod-close" data-close="modSet">✕</button>
@@ -567,13 +637,10 @@ img{max-width:100%;display:block}
 
     <div class="tabpane" id="paneAcc" style="display:none">
       <div class="sect">
-        <h3>Сменить юзернейм</h3>
-        <p class="hint">Ник: 2–32 символа — буквы, цифры, _ . -</p>
-        <label>Новый юзернейм</label>
-        <input id="setUserIn" maxlength="32" placeholder="new_nick">
-        <label>Текущий пароль</label>
-        <input id="setUserPass" type="password" maxlength="128">
-        <button class="btn btn-primary" id="setUserGo" style="margin-top:14px">Сменить юзернейм</button>
+        <h3>Юзернейм</h3>
+        <p class="hint">Текущий ник:</p>
+        <div class="cur-name" id="curNameBox"></div>
+        <button class="btn btn-ghost" id="openUserModal" style="width:100%;margin-top:12px">Изменить юзернейм</button>
       </div>
 
       <div class="sect">
@@ -655,7 +722,7 @@ const voiceParts = new Map();
 const msgCache = new Map();
 let pendingAvatar = null, pendingSrvIcon = null;
 let pushOn = localStorage.getItem(PUSH_KEY) === '1';
-let devicesLoaded = false;
+let profileUid = null;
 
 /* ─── AUDIO ─── */
 let audioCtx = null;
@@ -738,6 +805,12 @@ function uaLabel(ua){
     : /Safari\//i.test(ua) ? 'Safari' : 'браузер';
   return `${br} на ${os}`;
 }
+function presenceLabel(p){
+  return {online:'В сети', idle:'Неактивен', dnd:'Не беспокоить', offline:'Не в сети'}[p] || 'Не в сети';
+}
+function presenceClass(p){
+  return p==='online' ? 'on' : p==='idle' ? 'idle' : p==='dnd' ? 'dnd' : 'off';
+}
 
 /* ─── api ─── */
 async function api(path, opts={}){
@@ -810,7 +883,6 @@ async function doLogout(){
   try{ if(token) await api('/logout',{method:'POST', noAuthClear:true}); }catch{}
   clearAuth();
 }
-function logout(){ doLogout(); }
 $('logoutBtn').onclick = ()=>{ if(confirm('Выйти с аккаунта?')) doLogout(); };
 
 /* ─── push ─── */
@@ -866,6 +938,7 @@ function updateMe(){
   $('meNm').innerHTML = esc(me.username+'#'+me.tag) + (isAdminName(me.username)?' <span style="color:var(--gold);font-size:12px">👑</span>':'');
   const st = {online:'В сети',idle:'Неактивен',dnd:'Не беспокоить',invisible:'Невидимый'}[me.status]||me.status;
   $('meSt').textContent = me.bio ? me.bio : st;
+  $('curNameBox').textContent = me.username+'#'+me.tag;
 }
 
 /* ─── servers ─── */
@@ -964,8 +1037,93 @@ function renderMembers(mems){
     ${off.map(row).join('')||'<div class="empty">никого</div>'}
   `;
   $('memList').querySelectorAll('.mem').forEach(el=>{
-    el.onclick = ()=>{ const uid = +el.dataset.uid; if(uid!==me.id) openDM(uid); };
+    el.onclick = ()=>{
+      const u = curSrv?.members.find(x=>x.id === +el.dataset.uid);
+      if(u) openProfile(u);
+    };
   });
+}
+
+/* ─── PROFILE VIEW ─── */
+function friendState(uid){
+  if(friends.friends.some(u=>u.id===uid)) return 'friend';
+  if(friends.incoming.some(u=>u.id===uid)) return 'incoming';
+  if(friends.outgoing.some(u=>u.id===uid)) return 'outgoing';
+  return 'none';
+}
+
+function openProfile(u){
+  if(!u || !u.id) return;
+  profileUid = u.id;
+  const isSelf = u.id === me.id;
+  const member = curSrv?.members.find(m=>m.id===u.id);
+  const presence = isSelf ? (me.presence || 'online') : (u.presence || member?.presence || 'offline');
+  const hue = (u.id*47) % 360;
+
+  $('pfBanner').style.background = `linear-gradient(135deg,hsl(${hue} 55% 45%),hsl(${(hue+70)%360} 55% 38%))`;
+
+  const crown = isAdminName(u.username) ? '<span class="crown" title="Администратор">👑</span>' : '';
+  $('pfAv').style.background = u.avatar_url ? 'transparent' : `hsl(${hue} 55% 45%)`;
+  $('pfAv').innerHTML = u.avatar_url
+    ? `<img src="${esc(u.avatar_url)}" alt="" onerror="this.remove()">`
+    : esc((u.username||'?')[0].toUpperCase());
+  $('pfName').innerHTML = esc(u.username) + `<span style="color:var(--muted);font-weight:600;font-size:15px">#${esc(u.tag||'0000')}</span>` + crown;
+
+  const subs = [`<span class="pf-badge ${presenceClass(presence)}">${presenceLabel(presence)}</span>`];
+  if(member?.role === 'owner') subs.push('<span class="pf-badge on">Владелец</span>');
+  else if(member?.role === 'admin') subs.push('<span class="pf-badge on">Админ</span>');
+  if(isSelf) subs.push('<span class="pf-badge">Это вы</span>');
+  $('pfSub').innerHTML = subs.join('');
+
+  const bio = (isSelf ? me.bio : u.bio) || '';
+  $('pfBio').textContent = bio || 'Пользователь ещё ничего о себе не написал.';
+  $('pfBio').classList.toggle('mute', !bio);
+
+  const acts = [];
+  if(isSelf){
+    acts.push('<button class="btn btn-primary" data-pf="settings">Настройки профиля</button>');
+  } else {
+    acts.push('<button class="btn btn-primary" data-pf="dm">Написать</button>');
+    const st = friendState(u.id);
+    if(st === 'friend') acts.push('<button class="btn btn-danger" data-pf="unfriend">Убрать из друзей</button>');
+    else if(st === 'incoming') acts.push('<button class="btn btn-ghost" data-pf="accept">Принять заявку</button>');
+    else if(st === 'outgoing') acts.push('<button class="btn btn-ghost" disabled>Заявка отправлена</button>');
+    else acts.push('<button class="btn btn-ghost" data-pf="friend">Добавить в друзья</button>');
+  }
+  $('pfActions').innerHTML = acts.join('');
+
+  $('pfActions').querySelectorAll('[data-pf]').forEach(b=>{
+    b.onclick = async ()=>{
+      const a = b.dataset.pf;
+      if(a === 'settings'){ closeMod('modProfile'); openSettings(); return; }
+      if(a === 'dm'){ closeMod('modProfile'); openDM(u.id); return; }
+      if(a === 'friend'){
+        try{
+          const r = await api('/friends/request',{method:'POST',body:JSON.stringify({username:u.username+'#'+u.tag})});
+          toast(r.status==='accepted'?'Теперь вы друзья':'Заявка отправлена','ok');
+          await loadFriends(); openProfile(u);
+        }catch(e){ toast(e.message,'err'); }
+        return;
+      }
+      if(a === 'accept'){
+        try{
+          await api('/friends/accept',{method:'POST',body:JSON.stringify({user_id:u.id})});
+          toast('Друг добавлен','ok');
+          await loadFriends(); openProfile(u);
+        }catch(e){ toast(e.message,'err'); }
+        return;
+      }
+      if(a === 'unfriend'){
+        if(!confirm('Убрать из друзей?')) return;
+        try{
+          await api('/friends/'+u.id,{method:'DELETE'});
+          await loadFriends(); openProfile(u);
+        }catch(e){ toast(e.message,'err'); }
+      }
+    };
+  });
+
+  openMod('modProfile');
 }
 
 /* ─── channels / messages ─── */
@@ -1055,7 +1213,9 @@ function buildMsg(m, cont){
   if(dl) dl.onclick = ()=> deleteMsg(m);
   el.querySelectorAll('.rx').forEach(b=> b.onclick = ()=> sendRx(b.dataset.emoji, m));
   const a = el.querySelector('.msg-auth');
-  if(a && u.id) a.onclick = ()=>{ if(u.id!==me.id) openDM(u.id); };
+  if(a && u.id) a.onclick = ()=> openProfile(u);
+  const avEl = el.querySelector('.av');
+  if(avEl && u.id) avEl.onclick = ()=> openProfile(u);
   return el;
 }
 
@@ -1297,6 +1457,10 @@ function onWs(ev){
       const f = friends.friends.find(x=>x.id===d.user_id);
       if(f) f.presence = d.status;
       if($('friends').style.display!=='none') renderFriends();
+      if($('modProfile').classList.contains('on') && profileUid===d.user_id){
+        const target = curSrv?.members.find(x=>x.id===d.user_id) || f;
+        if(target) openProfile({...target, presence:d.status});
+      }
       break;
     }
     case 'user_update':{
@@ -1304,6 +1468,7 @@ function onWs(ev){
       if(m) Object.assign(m,d);
       if(d.id===me.id){ me=d; updateMe(); }
       if(curSrv) renderMembers(curSrv.members);
+      if($('modProfile').classList.contains('on') && profileUid===d.id) openProfile(d);
       break;
     }
     case 'channel_create':
@@ -1369,7 +1534,7 @@ function renderFriends(){
     ${fr.map(u=>`
       <div class="fr-row" data-uid="${u.id}">
         ${avatar(u,40)}
-        <div class="fr-info"><div class="fr-name">${esc(u.username)}${isAdminName(u.username)?' 👑':''}</div><div class="fr-stat">${esc(u.presence||'offline')}</div></div>
+        <div class="fr-info" data-pf-open="${u.id}"><div class="fr-name">${esc(u.username)}${isAdminName(u.username)?' 👑':''}</div><div class="fr-stat">${esc(u.presence||'offline')}</div></div>
         <button class="btn btn-primary" data-dm="${u.id}">Написать</button>
         <button class="btn btn-danger" data-rm="${u.id}">Убрать</button>
       </div>`).join('') || '<div class="empty">Пока нет друзей</div>'}
@@ -1377,17 +1542,24 @@ function renderFriends(){
     ${inc.map(u=>`
       <div class="fr-row" data-uid="${u.id}">
         ${avatar(u,40)}
-        <div class="fr-info"><div class="fr-name">${esc(u.username)}${isAdminName(u.username)?' 👑':''}</div></div>
+        <div class="fr-info" data-pf-open="${u.id}"><div class="fr-name">${esc(u.username)}${isAdminName(u.username)?' 👑':''}</div></div>
         <button class="btn btn-primary" data-acc="${u.id}">Принять</button>
       </div>`).join('') || '<div class="empty">Нет входящих</div>'}
     <h3>Исходящие — ${out.length}</h3>
     ${out.map(u=>`
       <div class="fr-row" data-uid="${u.id}">
         ${avatar(u,40)}
-        <div class="fr-info"><div class="fr-name">${esc(u.username)}${isAdminName(u.username)?' 👑':''}</div></div>
+        <div class="fr-info" data-pf-open="${u.id}"><div class="fr-name">${esc(u.username)}${isAdminName(u.username)?' 👑':''}</div></div>
         <span style="margin-left:auto;color:var(--muted);font-size:12px">Ожидание</span>
       </div>`).join('') || '<div class="empty">Нет исходящих</div>'}
   `;
+  const find = uid => [...fr, ...inc, ...out].find(x=>x.id===uid);
+  $('friends').querySelectorAll('[data-pf-open]').forEach(el=>{
+    el.onclick = ()=>{ const u = find(+el.dataset.pfOpen); if(u) openProfile(u); };
+  });
+  $('friends').querySelectorAll('.av').forEach(el=>{
+    el.onclick = ()=>{ const u = find(+el.parentElement.dataset.uid); if(u) openProfile(u); };
+  });
   $('friends').querySelectorAll('[data-dm]').forEach(b=> b.onclick = ()=> openDM(+b.dataset.dm));
   $('friends').querySelectorAll('[data-acc]').forEach(b=> b.onclick = async ()=>{
     try{ await api('/friends/accept',{method:'POST',body:JSON.stringify({user_id:+b.dataset.acc})}); loadFriends(); toast('Друг добавлен','ok'); }
@@ -1645,6 +1817,23 @@ $('chGo').onclick = async ()=>{
 };
 
 /* ─── SETTINGS ─── */
+function openSettings(){
+  pendingAvatar = null;
+  document.querySelectorAll('.tab').forEach(x=> x.classList.toggle('act', x.dataset.tab==='prof'));
+  document.querySelectorAll('.tabpane').forEach(p=> p.style.display = 'none');
+  $('paneProf').style.display = 'block';
+
+  $('pBio').value = me.bio || '';
+  $('pSt').value = me.status || 'online';
+  $('pPush').checked = pushOn;
+  $('curNameBox').textContent = me.username+'#'+me.tag;
+  $('avPrev').innerHTML = me.avatar_url ? `<img src="${esc(me.avatar_url)}">` : esc(me.username[0].toUpperCase());
+  $('avFile').value = '';
+  $('setOldPass').value = ''; $('setNewPass').value = ''; $('setNewPass2').value = '';
+  $('setDelPass').value = '';
+  openMod('modSet');
+}
+
 document.querySelectorAll('.tab').forEach(t=>{
   t.onclick = ()=>{
     document.querySelectorAll('.tab').forEach(x=> x.classList.remove('act'));
@@ -1656,21 +1845,13 @@ document.querySelectorAll('.tab').forEach(t=>{
   };
 });
 
-$('profBtn').onclick = ()=>{
-  pendingAvatar = null;
-  document.querySelectorAll('.tab').forEach(x=> x.classList.toggle('act', x.dataset.tab==='prof'));
-  document.querySelectorAll('.tabpane').forEach(p=> p.style.display = 'none');
-  $('paneProf').style.display = 'block';
+$('profBtn').onclick = openSettings;
+$('profMain').onclick = ()=> openProfile(me);
 
-  $('pBio').value = me.bio || '';
-  $('pSt').value = me.status || 'online';
-  $('pPush').checked = pushOn;
-  $('avPrev').innerHTML = me.avatar_url ? `<img src="${esc(me.avatar_url)}">` : esc(me.username[0].toUpperCase());
-  $('avFile').value = '';
-  $('setUserIn').value = ''; $('setUserPass').value = '';
-  $('setOldPass').value = ''; $('setNewPass').value = ''; $('setNewPass2').value = '';
-  $('setDelPass').value = '';
-  openMod('modSet');
+$('openUserModal').onclick = ()=>{
+  $('setUserIn').value = '';
+  $('setUserPass').value = '';
+  openMod('modUser');
 };
 
 $('pPush').onchange = async e=>{
@@ -1702,6 +1883,7 @@ $('setUserGo').onclick = async ()=>{
     const u = await api('/me/username',{method:'POST',body:JSON.stringify({new_username:newName, password:pass})});
     me = u; updateMe();
     $('setUserIn').value = ''; $('setUserPass').value = '';
+    closeMod('modUser');
     toast('Юзернейм изменён','ok');
   }catch(e){ toast(e.message,'err'); }
 };
@@ -1793,7 +1975,6 @@ function openLb(u){ $('lbImg').src=u; $('lb').classList.add('on'); }
       clearAuth();
       return;
     }
-    // сетевой сбой — пробуем ещё раз, не разлогинивая
     $('bootScreen').innerHTML = '<div>Не удалось связаться с сервером</div>' +
       '<button class="btn btn-primary" style="width:auto;padding:9px 16px" onclick="location.reload()">Повторить</button>';
   }
@@ -1804,4 +1985,4 @@ setInterval(()=>{ if(ws && ws.readyState===1) wsSend({type:'ping',data:{}}); }, 
 document.addEventListener('click', ()=> getAudio(), { once: true });
 </script>
 </body>
-</html>
+      </html>
