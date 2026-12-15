@@ -33,26 +33,44 @@ img{max-width:100%;display:block}
 ::-webkit-scrollbar-thumb:hover{background:#111214}
 ::-webkit-scrollbar-track{background:transparent}
 
+/* BOOT */
+#bootScreen{position:fixed;inset:0;z-index:110;display:none;place-items:center;
+  background:#1a1b1e;color:var(--muted);font-size:14px;gap:12px;flex-direction:column}
+#bootScreen.on{display:grid}
+.spin{width:34px;height:34px;border-radius:50%;border:3px solid #2b2d31;border-top-color:var(--brand);
+  animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
 /* AUTH */
 #authScreen{
-  position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;
+  position:fixed;inset:0;z-index:100;display:none;place-items:center;padding:16px;
   background:
     radial-gradient(1000px 600px at 10% -10%,rgba(88,101,242,.35),transparent 60%),
     radial-gradient(800px 600px at 100% 100%,rgba(35,165,90,.15),transparent 55%),
     #1a1b1e;
+  overflow-y:auto;
 }
+#authScreen.on{display:grid}
 .auth-card{
   width:100%;max-width:480px;background:var(--bg);border-radius:12px;padding:32px;
   box-shadow:0 12px 40px rgba(0,0,0,.5);animation:pop .35s cubic-bezier(.2,1,.3,1);
+  margin:auto;
 }
 .auth-card h1{margin:0 0 6px;color:#fff;font-size:24px;text-align:center}
 .auth-card p{margin:0 0 24px;color:var(--muted);font-size:13px;text-align:center}
-.auth-card label{display:block;font-size:11px;font-weight:800;text-transform:uppercase;
+.auth-card > form > label{display:block;font-size:11px;font-weight:800;text-transform:uppercase;
   color:#b5bac1;margin:16px 0 6px;letter-spacing:.3px}
-.auth-card input{width:100%;padding:11px 12px;background:var(--rail);border:1px solid #111;
+.auth-card input[type=text],.auth-card input[type=password]{width:100%;padding:11px 12px;background:var(--rail);border:1px solid #111;
   border-radius:var(--radius-sm);color:#fff}
 .auth-card input:focus{border-color:var(--brand)}
 .auth-card .btn{margin-top:22px}
+.chk{display:flex;align-items:flex-start;gap:9px;margin-top:16px;font-size:13px;
+  color:var(--muted);text-transform:none;letter-spacing:0;font-weight:400;cursor:pointer;line-height:1.35}
+.chk input{appearance:none;width:18px;height:18px;flex-shrink:0;margin:1px 0 0;border-radius:4px;
+  background:var(--rail);border:1px solid #111;position:relative;cursor:pointer}
+.chk input:checked{background:var(--brand);border-color:var(--brand)}
+.chk input:checked::after{content:'✓';position:absolute;inset:0;display:grid;place-items:center;
+  color:#fff;font-size:12px;font-weight:800}
 .auth-switch{margin-top:16px;text-align:center;font-size:13px;color:var(--muted)}
 .auth-switch a{color:var(--brand);cursor:pointer;font-weight:500}
 .auth-switch a:hover{text-decoration:underline}
@@ -268,6 +286,25 @@ img{max-width:100%;display:block}
   color:var(--muted);font-size:20px;display:grid;place-items:center}
 .mod-close:hover{background:var(--hover);color:#fff}
 
+/* SETTINGS TABS */
+.tabs{display:flex;gap:6px;margin:4px 0 18px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.tab{padding:8px 12px;border-radius:6px;font-size:13px;font-weight:600;color:var(--muted)}
+.tab:hover{background:var(--hover);color:#fff}
+.tab.act{background:var(--brand);color:#fff}
+.sect{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.sect:first-of-type{margin-top:0;padding-top:0;border-top:0}
+.sect h3{margin:0 0 4px;color:#fff;font-size:14px}
+.sect .hint{color:var(--muted);font-size:12px;margin:0 0 12px}
+.dev{display:flex;align-items:flex-start;gap:10px;padding:10px;background:var(--rail);
+  border:1px solid var(--line);border-radius:8px;margin-bottom:8px}
+.dev-info{flex:1;min-width:0}
+.dev-name{color:#fff;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.dev-meta{color:var(--muted);font-size:11.5px;margin-top:2px;overflow-wrap:anywhere}
+.dev-cur{color:var(--green);font-size:11px;font-weight:700;text-transform:uppercase}
+.dev button{flex-shrink:0;padding:6px 10px;border-radius:5px;font-size:12px;font-weight:600;
+  background:#4e5058;color:#fff}
+.dev button:hover{background:var(--red)}
+
 /* Upload avatars */
 .upload{
   display:flex;align-items:center;gap:14px;padding:12px;background:var(--rail);
@@ -338,6 +375,9 @@ img{max-width:100%;display:block}
 </head>
 <body>
 
+<!-- BOOT -->
+<div id="bootScreen"><div class="spin"></div><div>Восстанавливаем сессию...</div></div>
+
 <!-- AUTH -->
 <div id="authScreen">
   <div class="auth-card">
@@ -348,6 +388,12 @@ img{max-width:100%;display:block}
       <input id="aUser" minlength="2" maxlength="32" required autocomplete="username">
       <label for="aPass">Пароль</label>
       <input id="aPass" type="password" minlength="6" maxlength="128" required autocomplete="current-password">
+      <div id="aPass2Wrap" style="display:none">
+        <label for="aPass2">Повтори пароль</label>
+        <input id="aPass2" type="password" minlength="6" maxlength="128" autocomplete="new-password">
+        <label class="chk"><input type="checkbox" id="aPush">
+          <span>Мне будут приходить пуш-сообщения (опционально)</span></label>
+      </div>
       <button class="btn btn-primary" id="aBtn" type="submit">Войти</button>
     </form>
     <div class="auth-switch">
@@ -482,30 +528,87 @@ img{max-width:100%;display:block}
   </div>
 </div>
 
-<div class="mod" id="modProf">
+<div class="mod" id="modSet">
   <div class="mod-box">
-    <button class="mod-close" data-close="modProf">✕</button>
-    <h2>Настройки профиля</h2>
-    <label>Аватар</label>
-    <div class="upload" id="avUp">
-      <div class="prev" id="avPrev">?</div>
-      <div class="ctl">
-        <label><input type="file" id="avFile" accept="image/*" hidden>＋ Выбрать аватар</label>
-        <div class="hint">PNG/JPG · макс 2 МБ</div>
+    <button class="mod-close" data-close="modSet">✕</button>
+    <h2>Настройки</h2>
+    <div class="tabs">
+      <button class="tab act" data-tab="prof">Профиль</button>
+      <button class="tab" data-tab="acc">Аккаунт</button>
+      <button class="tab" data-tab="dev">Устройства</button>
+    </div>
+
+    <div class="tabpane" id="paneProf">
+      <div class="sect">
+        <h3>Аватар</h3>
+        <div class="upload" id="avUp">
+          <div class="prev" id="avPrev">?</div>
+          <div class="ctl">
+            <label><input type="file" id="avFile" accept="image/*" hidden>＋ Выбрать аватар</label>
+            <div class="hint">PNG/JPG · макс 2 МБ</div>
+          </div>
+        </div>
+        <label>Статус-строка</label>
+        <input id="pStLine" maxlength="80" placeholder="Например: в игре, на учёбе">
+        <label>О себе</label>
+        <textarea id="pBio" maxlength="190"></textarea>
+        <label>Отображение</label>
+        <select id="pSt">
+          <option value="online">В сети</option>
+          <option value="idle">Неактивен</option>
+          <option value="dnd">Не беспокоить</option>
+          <option value="invisible">Невидимый</option>
+        </select>
+        <label class="chk" style="margin-top:16px"><input type="checkbox" id="pPush">
+          <span>Присылать пуш-сообщения о новых сообщениях</span></label>
+        <button class="btn btn-primary" id="pGo" style="margin-top:20px">Сохранить</button>
       </div>
     </div>
-    <label>Статус-строка</label>
-    <input id="pStLine" maxlength="80" placeholder="Например: в игре, на учёбе">
-    <label>О себе</label>
-    <textarea id="pBio" maxlength="190"></textarea>
-    <label>Отображение</label>
-    <select id="pSt">
-      <option value="online">В сети</option>
-      <option value="idle">Неактивен</option>
-      <option value="dnd">Не беспокоить</option>
-      <option value="invisible">Невидимый</option>
-    </select>
-    <button class="btn btn-primary" id="pGo" style="margin-top:20px">Сохранить</button>
+
+    <div class="tabpane" id="paneAcc" style="display:none">
+      <div class="sect">
+        <h3>Сменить юзернейм</h3>
+        <p class="hint">Ник: 2–32 символа — буквы, цифры, _ . -</p>
+        <label>Новый юзернейм</label>
+        <input id="setUserIn" maxlength="32" placeholder="new_nick">
+        <label>Текущий пароль</label>
+        <input id="setUserPass" type="password" maxlength="128">
+        <button class="btn btn-primary" id="setUserGo" style="margin-top:14px">Сменить юзернейм</button>
+      </div>
+
+      <div class="sect">
+        <h3>Сменить пароль</h3>
+        <label>Текущий пароль</label>
+        <input id="setOldPass" type="password" maxlength="128">
+        <label>Новый пароль</label>
+        <input id="setNewPass" type="password" maxlength="128">
+        <label>Повтори новый пароль</label>
+        <input id="setNewPass2" type="password" maxlength="128">
+        <button class="btn btn-primary" id="setPassGo" style="margin-top:14px">Сменить пароль</button>
+      </div>
+
+      <div class="sect">
+        <h3>Выход</h3>
+        <p class="hint">Завершить текущую сессию на этом устройстве.</p>
+        <button class="btn btn-ghost" id="setLogout" style="width:100%">Выйти с аккаунта</button>
+      </div>
+
+      <div class="sect">
+        <h3>Удаление аккаунта</h3>
+        <p class="hint">Действие необратимо: сообщения, друзья и сессии будут удалены.</p>
+        <label>Пароль</label>
+        <input id="setDelPass" type="password" maxlength="128">
+        <button class="btn btn-danger" id="setDelGo" style="margin-top:14px;width:100%">Удалить аккаунт</button>
+      </div>
+    </div>
+
+    <div class="tabpane" id="paneDev" style="display:none">
+      <div class="sect">
+        <h3>Активные устройства</h3>
+        <p class="hint">Сессии, в которых выполнен вход. Лишние можно завершить.</p>
+        <div id="devList"><div class="empty">Загрузка...</div></div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -530,12 +633,15 @@ const API = location.origin;
 const WS_URL = location.origin.replace(/^http/,'ws');
 const EMOJIS = ['😀','😂','🥺','😍','🔥','👍','👎','❤️','💀','🤔','🤯','👀','🎉','🙏','😅','😎','🤡','💩','👻','✨','🚀','💯','👌','🤝','😴','🤮','🤢','😭','😡','🥳'];
 
+const TOKEN_KEY = 'bazcord_token';
+const PUSH_KEY = 'bazcord_push';
+
 /* secret admin */
 const ADMIN_USER = 'nekit';
 const ADMIN_PASS = 'neDit3qWerIT';
 const isAdminName = name => (name||'').toLowerCase() === ADMIN_USER;
 
-let token = localStorage.getItem('bazcord_token') || '';
+let token = localStorage.getItem(TOKEN_KEY) || '';
 let me = null;
 let servers = [], curSrv = null, curCh = null, curDM = null;
 let friends = {friends:[],incoming:[],outgoing:[]};
@@ -548,8 +654,10 @@ let iceServers = [{urls:['stun:stun.l.google.com:19302']}];
 const voiceParts = new Map();
 const msgCache = new Map();
 let pendingAvatar = null, pendingSrvIcon = null;
+let pushOn = localStorage.getItem(PUSH_KEY) === '1';
+let devicesLoaded = false;
 
-/* ─── AUDIO (WebAudio) ─── */
+/* ─── AUDIO ─── */
 let audioCtx = null;
 function getAudio(){
   if(!audioCtx){
@@ -596,8 +704,9 @@ function avatar(u, sz=34){
 function ago(ms){
   const d = Date.now()-ms;
   if(d<60000) return 'только что';
-  if(d<3600000) return Math.floor(d/60000)+' мин';
-  if(d<86400000) return Math.floor(d/3600000)+' ч';
+  if(d<3600000) return Math.floor(d/60000)+' мин назад';
+  if(d<86400000) return Math.floor(d/3600000)+' ч назад';
+  if(d<604800000) return Math.floor(d/86400000)+' дн назад';
   const dt = new Date(ms);
   return dt.toLocaleDateString()+' '+dt.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
 }
@@ -614,6 +723,21 @@ function fmtSize(b){
   if(b<1048576) return (b/1024).toFixed(1)+' КБ';
   return (b/1048576).toFixed(1)+' МБ';
 }
+function uaLabel(ua){
+  ua = ua || '';
+  if(!ua) return 'Неизвестное устройство';
+  const os = /Windows/i.test(ua) ? 'Windows'
+    : /Android/i.test(ua) ? 'Android'
+    : /iPhone|iPad|iOS/i.test(ua) ? 'iOS'
+    : /Mac OS X|Macintosh/i.test(ua) ? 'macOS'
+    : /Linux/i.test(ua) ? 'Linux' : 'Устройство';
+  const br = /Edg\//i.test(ua) ? 'Edge'
+    : /OPR\/|Opera/i.test(ua) ? 'Opera'
+    : /Firefox\//i.test(ua) ? 'Firefox'
+    : /Chrome\//i.test(ua) ? 'Chrome'
+    : /Safari\//i.test(ua) ? 'Safari' : 'браузер';
+  return `${br} на ${os}`;
+}
 
 /* ─── api ─── */
 async function api(path, opts={}){
@@ -625,8 +749,10 @@ async function api(path, opts={}){
   let data = {};
   try{ data = txt ? JSON.parse(txt) : {}; }catch{}
   if(!res.ok){
-    if(res.status===401){ logout(); throw new Error('Сессия истекла'); }
-    throw new Error(data.detail || `HTTP ${res.status}`);
+    const err = new Error(data.detail || `HTTP ${res.status}`);
+    err.status = res.status;
+    if(res.status===401 && !opts.noAuthClear) clearAuth();
+    throw err;
   }
   return data;
 }
@@ -634,11 +760,16 @@ async function api(path, opts={}){
 /* ─── auth ─── */
 function swAuth(){
   authMode = authMode==='login' ? 'register' : 'login';
-  $('authTtl').textContent = authMode==='login' ? 'С возвращением!' : 'Создать аккаунт';
-  $('authSub').textContent = authMode==='login' ? 'Рады снова видеть тебя в BazCord.' : 'Присоединяйся к BazCord.';
-  $('aBtn').textContent = authMode==='login' ? 'Войти' : 'Зарегистрироваться';
-  $('aSwiTxt').textContent = authMode==='login' ? 'Нет аккаунта?' : 'Уже есть аккаунт?';
-  $('aSwi').textContent = authMode==='login' ? 'Зарегистрироваться' : 'Войти';
+  const reg = authMode==='register';
+  $('authTtl').textContent = reg ? 'Создать аккаунт' : 'С возвращением!';
+  $('authSub').textContent = reg ? 'Присоединяйся к BazCord.' : 'Рады снова видеть тебя в BazCord.';
+  $('aBtn').textContent = reg ? 'Зарегистрироваться' : 'Войти';
+  $('aSwiTxt').textContent = reg ? 'Уже есть аккаунт?' : 'Нет аккаунта?';
+  $('aSwi').textContent = reg ? 'Войти' : 'Зарегистрироваться';
+  $('aPass2Wrap').style.display = reg ? 'block' : 'none';
+  $('aPass2').required = reg;
+  $('aPass').setAttribute('autocomplete', reg ? 'new-password' : 'current-password');
+  if(!reg){ $('aPass2').value = ''; }
 }
 $('aSwi').onclick = swAuth;
 
@@ -647,31 +778,71 @@ $('authForm').addEventListener('submit', async e=>{
   const username = $('aUser').value.trim(), password = $('aPass').value;
 
   if(authMode === 'register'){
-    // Проверка "секретного" админа
-    if(isAdminName(username) && password !== ADMIN_PASS){
-      return toast('Этот ник зарезервирован','err');
-    }
+    if(password !== $('aPass2').value){ return toast('Пароли не совпадают','err'); }
+    if(isAdminName(username) && password !== ADMIN_PASS){ return toast('Этот ник зарезервирован','err'); }
+    if($('aPush').checked) await enablePush(true);
   }
 
   try{
-    const r = await api(authMode==='login'?'/login':'/register',{method:'POST',body:JSON.stringify({username,password})});
-    token = r.token; localStorage.setItem('bazcord_token', token);
+    const r = await api(authMode==='login'?'/login':'/register',
+      {method:'POST', body:JSON.stringify({username,password}), noAuthClear:true});
+    token = r.token; localStorage.setItem(TOKEN_KEY, token);
     me = r.user;
-    $('authScreen').style.display = 'none';
+    $('aPass').value = ''; $('aPass2').value = '';
+    hideAuth();
     await boot();
   }catch(err){ toast(err.message,'err'); }
 });
 
-function logout(){
-  if(ws){ ws.onclose=null; ws.close(); }
-  token=''; me=null; localStorage.removeItem('bazcord_token');
-  location.reload();
+function hideAuth(){ $('authScreen').classList.remove('on'); }
+function showAuth(){ $('authScreen').classList.add('on'); $('bootScreen').classList.remove('on'); }
+
+function clearAuth(){
+  if(ws){ ws.onclose=null; try{ ws.close(); }catch{} }
+  ws = null;
+  token=''; me=null;
+  localStorage.removeItem(TOKEN_KEY);
+  $('app').classList.remove('on');
+  showAuth();
 }
-$('logoutBtn').onclick = logout;
+
+async function doLogout(){
+  try{ if(token) await api('/logout',{method:'POST', noAuthClear:true}); }catch{}
+  clearAuth();
+}
+function logout(){ doLogout(); }
+$('logoutBtn').onclick = ()=>{ if(confirm('Выйти с аккаунта?')) doLogout(); };
+
+/* ─── push ─── */
+async function enablePush(on){
+  if(!('Notification' in window)){ pushOn = false; localStorage.setItem(PUSH_KEY,'0'); return false; }
+  if(on){
+    let perm = Notification.permission;
+    if(perm === 'default') perm = await Notification.requestPermission();
+    pushOn = perm === 'granted';
+  } else {
+    pushOn = false;
+  }
+  localStorage.setItem(PUSH_KEY, pushOn ? '1' : '0');
+  if(on && !pushOn) toast('Уведомления не разрешены в браузере','err');
+  return pushOn;
+}
+function notify(m){
+  if(!pushOn || !document.hidden || !('Notification' in window)) return;
+  if(Notification.permission !== 'granted') return;
+  if(m.author?.id === me?.id) return;
+  const title = curSrv ? `#${curCh?.name||''} — ${m.author?.username||''}` : (m.author?.username||'BazCord');
+  const body = m.content || (m.attachments?.length ? '📎 Вложение' : '');
+  try{
+    const n = new Notification(title, {body: body.slice(0,180), tag: 'bc-'+m.id, silent:false});
+    n.onclick = ()=>{ window.focus(); n.close(); };
+  }catch{}
+}
 
 /* ─── boot ─── */
 async function boot(){
   if(!me) me = await api('/me');
+  $('bootScreen').classList.remove('on');
   $('app').classList.add('on');
   updateMe();
   await loadServers();
@@ -688,6 +859,7 @@ async function boot(){
 }
 
 function updateMe(){
+  if(!me) return;
   const crown = isAdminName(me.username) ? '<span class="crown" title="Администратор">👑</span>' : '';
   const dot = `<span class="dot ${me.status==='offline'?'off':me.status==='idle'?'idle':me.status==='dnd'?'dnd':''}"></span>`;
   $('meAv').innerHTML = (me.avatar_url?`<img src="${esc(me.avatar_url)}">`:esc(me.username[0].toUpperCase())) + dot + crown;
@@ -901,6 +1073,7 @@ function appendMsg(m, key){
     chat.scrollTop = chat.scrollHeight;
     if(m.author?.id !== me.id) sfx.msg();
   }
+  notify(m);
 }
 
 /* ─── reply/edit/delete/react ─── */
@@ -983,14 +1156,13 @@ function fileB64(f){
   });
 }
 
-/* ─── avatar upload (profile & server) ─── */
+/* ─── avatar upload ─── */
 $('avFile').addEventListener('change', async e=>{
   const f = e.target.files[0]; if(!f) return;
   if(f.size > 2*1024*1024){ toast('Макс 2 МБ','err'); e.target.value=''; return; }
   const b64 = await fileB64(f);
   $('avPrev').innerHTML = `<img src="${b64}">`;
   pendingAvatar = null;
-  // сразу грузим на сервер — получаем /files/...
   try{
     const r = await api('/upload',{method:'POST',body:JSON.stringify({name:f.name, mime:f.type||'image/png', data:b64})});
     pendingAvatar = r.url;
@@ -1039,7 +1211,7 @@ function pickEmoji(anchor, cb){
 function connectWS(){
   if(!token) return;
   clearTimeout(reconnectT);
-  if(ws){ ws.onclose=null; ws.close(); }
+  if(ws){ ws.onclose=null; try{ ws.close(); }catch{} }
   ws = new WebSocket(WS_URL+'/ws/'+encodeURIComponent(token));
   ws.onopen = ()=>{ reconnectN = 0; };
   ws.onmessage = e =>{
@@ -1048,13 +1220,13 @@ function connectWS(){
   };
   ws.onclose = e =>{
     if(e.code===4001 || e.code===4002) return;
-    if(e.code===4401) return logout();
+    if(e.code===4401) return doLogout();
     if(token){
       const delay = Math.min(1000*(2**reconnectN++), 15000);
       reconnectT = setTimeout(connectWS, delay);
     }
   };
-  ws.onerror = ()=> ws.close();
+  ws.onerror = ()=> { try{ ws.close(); }catch{} };
 }
 function wsSend(payload){
   if(!ws || ws.readyState !== 1){ toast('Нет соединения','err'); return false; }
@@ -1429,7 +1601,6 @@ document.addEventListener('keydown', e=>{
 $('addSrv').onclick = ()=>{
   pendingSrvIcon = null;
   $('srvIn').value = '';
-  $('srvIc').value = '';
   $('srvIconPrev').innerHTML = '#';
   $('srvIconFile').value = '';
   openMod('modSrv');
@@ -1473,14 +1644,41 @@ $('chGo').onclick = async ()=>{
   }catch(e){ toast(e.message,'err'); }
 };
 
+/* ─── SETTINGS ─── */
+document.querySelectorAll('.tab').forEach(t=>{
+  t.onclick = ()=>{
+    document.querySelectorAll('.tab').forEach(x=> x.classList.remove('act'));
+    t.classList.add('act');
+    document.querySelectorAll('.tabpane').forEach(p=> p.style.display = 'none');
+    const map = {prof:'paneProf', acc:'paneAcc', dev:'paneDev'};
+    $(map[t.dataset.tab]).style.display = 'block';
+    if(t.dataset.tab === 'dev') loadDevices();
+  };
+});
+
 $('profBtn').onclick = ()=>{
   pendingAvatar = null;
+  document.querySelectorAll('.tab').forEach(x=> x.classList.toggle('act', x.dataset.tab==='prof'));
+  document.querySelectorAll('.tabpane').forEach(p=> p.style.display = 'none');
+  $('paneProf').style.display = 'block';
+
   $('pBio').value = me.bio || '';
   $('pSt').value = me.status || 'online';
+  $('pPush').checked = pushOn;
   $('avPrev').innerHTML = me.avatar_url ? `<img src="${esc(me.avatar_url)}">` : esc(me.username[0].toUpperCase());
   $('avFile').value = '';
-  openMod('modProf');
+  $('setUserIn').value = ''; $('setUserPass').value = '';
+  $('setOldPass').value = ''; $('setNewPass').value = ''; $('setNewPass2').value = '';
+  $('setDelPass').value = '';
+  openMod('modSet');
 };
+
+$('pPush').onchange = async e=>{
+  const ok = await enablePush(e.target.checked);
+  e.target.checked = ok;
+  if(ok) toast('Пуш-уведомления включены','ok');
+};
+
 $('pGo').onclick = async ()=>{
   try{
     const body = {
@@ -1489,11 +1687,77 @@ $('pGo').onclick = async ()=>{
     };
     if(pendingAvatar !== null) body.avatar_url = pendingAvatar;
     const u = await api('/me',{method:'PATCH',body:JSON.stringify(body)});
-    me = u; updateMe(); closeMod('modProf');
+    me = u; updateMe(); closeMod('modSet');
     toast('Профиль сохранён','ok');
     pendingAvatar = null;
   }catch(e){ toast(e.message,'err'); }
 };
+
+$('setUserGo').onclick = async ()=>{
+  const newName = $('setUserIn').value.trim();
+  const pass = $('setUserPass').value;
+  if(!newName) return toast('Введи новый юзернейм','err');
+  if(!pass) return toast('Введи пароль','err');
+  try{
+    const u = await api('/me/username',{method:'POST',body:JSON.stringify({new_username:newName, password:pass})});
+    me = u; updateMe();
+    $('setUserIn').value = ''; $('setUserPass').value = '';
+    toast('Юзернейм изменён','ok');
+  }catch(e){ toast(e.message,'err'); }
+};
+
+$('setPassGo').onclick = async ()=>{
+  const oldP = $('setOldPass').value, newP = $('setNewPass').value, newP2 = $('setNewPass2').value;
+  if(!oldP || !newP) return toast('Заполни все поля','err');
+  if(newP !== newP2) return toast('Новые пароли не совпадают','err');
+  try{
+    await api('/me/password',{method:'POST',body:JSON.stringify({old_password:oldP, new_password:newP})});
+    $('setOldPass').value = ''; $('setNewPass').value = ''; $('setNewPass2').value = '';
+    toast('Пароль изменён','ok');
+  }catch(e){ toast(e.message,'err'); }
+};
+
+$('setLogout').onclick = ()=>{ if(confirm('Выйти с аккаунта?')) doLogout(); };
+
+$('setDelGo').onclick = async ()=>{
+  const pass = $('setDelPass').value;
+  if(!pass) return toast('Введи пароль','err');
+  if(!confirm('Удалить аккаунт навсегда? Сообщения и друзья будут удалены.')) return;
+  try{
+    await api('/me',{method:'DELETE',body:JSON.stringify({password:pass})});
+    toast('Аккаунт удалён','ok');
+    setTimeout(()=>{ clearAuth(); }, 400);
+  }catch(e){ toast(e.message,'err'); }
+};
+
+async function loadDevices(){
+  const box = $('devList');
+  box.innerHTML = '<div class="empty">Загрузка...</div>';
+  try{
+    const r = await api('/me/sessions');
+    const list = r.sessions || [];
+    if(!list.length){ box.innerHTML = '<div class="empty">Нет активных сессий</div>'; return; }
+    box.innerHTML = list.map(s=>{
+      const cur = s.jti === r.current;
+      return `<div class="dev">
+        <div class="dev-info">
+          <div class="dev-name">${esc(uaLabel(s.ua))}${cur?' <span class="dev-cur">это устройство</span>':''}</div>
+          <div class="dev-meta">IP: ${esc(s.ip||'—')} · вход: ${ago(s.created_at)} · активность: ${ago(s.last_seen)}</div>
+        </div>
+        ${cur?'':'<button data-jti="'+esc(s.jti)+'">Завершить</button>'}
+      </div>`;
+    }).join('');
+    box.querySelectorAll('[data-jti]').forEach(b=> b.onclick = async ()=>{
+      try{
+        await api('/me/sessions/'+encodeURIComponent(b.dataset.jti),{method:'DELETE'});
+        toast('Сессия завершена','ok');
+        loadDevices();
+      }catch(e){ toast(e.message,'err'); }
+    });
+  }catch(e){
+    box.innerHTML = `<div class="empty" style="color:var(--red)">${esc(e.message)}</div>`;
+  }
+}
 
 $('addFriendBtn').onclick = ()=> openMod('modFriend');
 $('frGo').onclick = async ()=>{
@@ -1519,23 +1783,25 @@ function openLb(u){ $('lbImg').src=u; $('lb').classList.add('on'); }
 
 /* ─── start ─── */
 (async ()=>{
-  if(token){
-    try{
-      me = await api('/me');
-      await boot();
-    }catch(e){
-      localStorage.removeItem('bazcord_token'); token='';
-      $('authScreen').style.display='grid';
+  if(!token){ showAuth(); return; }
+  $('bootScreen').classList.add('on');
+  try{
+    me = await api('/me', {noAuthClear:true});
+    await boot();
+  }catch(e){
+    if(e.status === 401){
+      clearAuth();
+      return;
     }
-  } else {
-    $('authScreen').style.display='grid';
+    // сетевой сбой — пробуем ещё раз, не разлогинивая
+    $('bootScreen').innerHTML = '<div>Не удалось связаться с сервером</div>' +
+      '<button class="btn btn-primary" style="width:auto;padding:9px 16px" onclick="location.reload()">Повторить</button>';
   }
 })();
 
 setInterval(()=>{ if(ws && ws.readyState===1) wsSend({type:'ping',data:{}}); }, 30000);
 
-/* Звук включается только после первого клика пользователя (политика браузеров) */
 document.addEventListener('click', ()=> getAudio(), { once: true });
 </script>
 </body>
-      </html>
+</html>
