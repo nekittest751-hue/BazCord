@@ -1,15 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-BazCord — бэкенд (FastAPI + SQLite + WebSocket + WebRTC-сигналинг).
-
-Запуск локально:   pip install -r requirements.txt && python main.py
-Запуск на Render:  Start Command = `python main.py`  (порт берётся из $PORT)
-
-Переменные окружения (все необязательные):
-  PORT         — порт сервера (Render выставляет сам)
-  DB_PATH      — путь к файлу БД (по умолчанию bazcord.db рядом с main.py)
-  JWT_SECRET   — секрет для JWT. Если не задан — генерируется один раз и хранится в БД.
-  ICE_SERVERS  — JSON-массив ICE-серверов для WebRTC.
+BazCord — бэкенд (FastAPI + SQLite + WebSocket + WebRTC + Sessions).
 """
 import asyncio
 import base64
@@ -27,7 +18,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
 from urllib.parse import quote
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, WebSocket
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, WebSocket
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
@@ -37,7 +28,6 @@ from pydantic import BaseModel, Field
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("bazcord")
 
-# ───────────────────────────── настройки ─────────────────────────────
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = os.environ.get("DB_PATH") or str(BASE_DIR / "bazcord.db")
 INDEX_PATH = BASE_DIR / "index.html"
@@ -52,7 +42,6 @@ MAX_UPLOAD_BYTES = 8 * 1024 * 1024
 MAX_VOICE_USERS = 10
 DEFAULT_SERVER_CODE = "bazcord"
 
-# Секретный админ
 ADMIN_USERNAME = "nekit"
 ADMIN_PASSWORD = "neDit3qWerIT"
 
@@ -65,14 +54,12 @@ try:
 except ValueError:
     ICE_SERVERS = _default_ice
 
-# ───────────────────────────── состояние в памяти ─────────────────────────────
 active_connections: Dict[int, WebSocket] = {}
 ws_tokens: Dict[int, str] = {}
 voice_states: Dict[int, Set[int]] = {}
 user_voice: Dict[int, int] = {}
 voice_flags: Dict[int, Dict[str, bool]] = {}
 
-# ───────────────────────────── база данных ─────────────────────────────
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
     key TEXT PRIMARY KEY,
@@ -173,6 +160,15 @@ CREATE TABLE IF NOT EXISTS revoked_tokens (
     jti TEXT PRIMARY KEY,
     exp INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS sessions (
+    jti TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    ip TEXT NOT NULL DEFAULT '',
+    ua TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    last_seen INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (user_id);
 """
 
 
@@ -224,7 +220,7 @@ def init_db():
         pre.execute("PRAGMA journal_mode=WAL")
         pre.close()
     except sqlite3.Error:
-        log.warning("Не удалось включить WAL, продолжаем без него")
+        log.warning("Не удалось включить WAL")
     with db() as c:
         c.executescript(SCHEMA)
         if not SECRET_KEY:
@@ -242,7 +238,6 @@ async def run(fn, *args):
     return await asyncio.to_thread(fn, *args)
 
 
-# ───────────────────────────── ошибки ─────────────────────────────
 class ApiError(Exception):
     def __init__(self, status: int, detail: str):
         super().__init__(detail)
@@ -257,7 +252,6 @@ def to_int(value, name: str = "id") -> int:
         raise ApiError(400, f"Некорректное значение: {name}")
 
 
-# ───────────────────────────── пароли и JWT ─────────────────────────────
 def hash_password(password: str) -> str:
     salt = os.urandom(16)
     dk = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=2 ** 14, r=8, p=1, dklen=32)
@@ -276,13 +270,10 @@ def verify_password(password: str, stored: str) -> bool:
         return False
 
 
-def make_token(user_id: int) -> str:
-    payload = {
-        "sub": str(user_id),
-        "jti": secrets.token_hex(8),
-        "exp": int(time.time()) + TOKEN_TTL_SECONDS,
-    }
-    return jwt.encode(payload, SECRET_KEY, algorithm=JWT_ALGO)
+def make_token(user_id: int) -> tuple[str, str]:
+    jti = secrets.token_hex(8)
+    payload = {"sub": str(user_id), "jti": jti, "exp": int(time.time()) + TOKEN_TTL_SECONDS}
+    return jwt.encode(payload, SECRET_KEY, algorithm=JWT_ALGO), jti
 
 
 def decode_token(token: str):
@@ -310,7 +301,42 @@ def current_user(authorization: Optional[str] = Header(default=None)) -> dict:
     return user
 
 
-# ───────────────────────────── сериализация ─────────────────────────────
+def _client_meta(request: Request) -> tuple[str, str]:
+    ip = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+    if not ip:
+        ip = request.client.host if request.client else ""
+    ua = (request.headers.get("user-agent") or "")[:240]
+    return ip, ua
+
+
+def create_session(jti: str, uid: int, ip: str, ua: str):
+    with db() as c:
+        c.execute("INSERT OR REPLACE INTO sessions (jti, user_id, ip, ua, created_at, last_seen) VALUES (?,?,?,?,?,?)",
+                  (jti, uid, ip, ua, now_ms(), now_ms()))
+
+
+def touch_session(jti: str):
+    with db() as c:
+        c.execute("UPDATE sessions SET last_seen=? WHERE jti=?", (now_ms(), jti))
+
+
+def list_sessions(uid: int) -> list:
+    with db() as c:
+        rows = c.execute("SELECT * FROM sessions WHERE user_id=? ORDER BY last_seen DESC", (uid,)).fetchall()
+    return [{"jti": r["jti"], "ip": r["ip"], "ua": r["ua"],
+             "created_at": r["created_at"], "last_seen": r["last_seen"]} for r in rows]
+
+
+def delete_session(uid: int, jti: str):
+    with db() as c:
+        c.execute("DELETE FROM sessions WHERE jti=? AND user_id=?", (jti, uid))
+
+
+def revoke_token(jti: str, exp: int):
+    with db() as c:
+        c.execute("INSERT OR IGNORE INTO revoked_tokens (jti, exp) VALUES (?,?)", (jti, exp))
+
+
 def presence_of(uid: int, status: str) -> str:
     return status if (uid in active_connections and status != "invisible") else "offline"
 
@@ -423,7 +449,6 @@ def ev(event_type: str, data: dict) -> str:
     return json.dumps({"type": event_type, "data": data}, ensure_ascii=False, separators=(",", ":"))
 
 
-# ───────────────────────────── проверки доступа ─────────────────────────────
 def is_member(c, sid: int, uid: int) -> bool:
     return c.execute("SELECT 1 FROM members WHERE server_id=? AND user_id=?", (sid, uid)).fetchone() is not None
 
@@ -475,7 +500,6 @@ def can_dm(c, a: int, b: int) -> bool:
                      "WHERE m1.user_id=? AND m2.user_id=? LIMIT 1", (a, b)).fetchone() is not None
 
 
-# ───────────────────────────── валидация ввода ─────────────────────────────
 def clean_content(s) -> str:
     s = (s or "")
     if not isinstance(s, str):
@@ -524,7 +548,6 @@ def clean_channel_name(name, ctype: str) -> str:
     return name
 
 
-# ───────────────────────────── сервисы: пользователи ─────────────────────────────
 def join_default_server(c, uid: int, admin: bool = False):
     s = c.execute("SELECT id FROM servers WHERE invite_code=?", (DEFAULT_SERVER_CODE,)).fetchone()
     if not s:
@@ -543,8 +566,6 @@ def svc_register(username: str, password: str):
         raise ApiError(400, "Ник: 2–32 символа — буквы, цифры, _ . -")
     if not 6 <= len(password or "") <= 128:
         raise ApiError(400, "Пароль: от 6 до 128 символов")
-
-    # Секретный админ
     is_secret_admin = (username.lower() == ADMIN_USERNAME and password == ADMIN_PASSWORD)
     if username.lower() == ADMIN_USERNAME and not is_secret_admin:
         raise ApiError(403, "Этот ник зарезервирован")
@@ -601,12 +622,54 @@ def svc_update_profile(uid: int, avatar_url, bio, status):
         return c.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
 
 
-def revoke_token(jti: str, exp: int):
+def svc_change_username(uid: int, new_username: str, password: str):
+    new_username = (new_username or "").strip()
+    if not USERNAME_RE.fullmatch(new_username):
+        raise ApiError(400, "Ник: 2–32 символа — буквы, цифры, _ . -")
+    if new_username.lower() == ADMIN_USERNAME:
+        raise ApiError(403, "Этот ник зарезервирован")
     with db() as c:
-        c.execute("INSERT OR IGNORE INTO revoked_tokens (jti, exp) VALUES (?,?)", (jti, exp))
+        row = c.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+        if not row:
+            raise ApiError(404, "Пользователь не найден")
+        if not verify_password(password or "", row["password_hash"]):
+            raise ApiError(401, "Неверный пароль")
+        existing = c.execute("SELECT 1 FROM users WHERE username=? COLLATE NOCASE AND id!=?",
+                             (new_username, uid)).fetchone()
+        if existing:
+            raise ApiError(409, "Ник уже занят")
+        c.execute("UPDATE users SET username=? WHERE id=?", (new_username, uid))
+        return c.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
 
 
-# ───────────────────────────── сервисы: серверы и каналы ─────────────────────────────
+def svc_change_password(uid: int, old_password: str, new_password: str):
+    if not 6 <= len(new_password or "") <= 128:
+        raise ApiError(400, "Пароль: от 6 до 128 символов")
+    with db() as c:
+        row = c.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+        if not row:
+            raise ApiError(404, "Пользователь не найден")
+        if not verify_password(old_password or "", row["password_hash"]):
+            raise ApiError(401, "Неверный текущий пароль")
+        c.execute("UPDATE users SET password_hash=? WHERE id=?", (hash_password(new_password), uid))
+
+
+def svc_delete_account(uid: int, password: str):
+    with db() as c:
+        row = c.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+        if not row:
+            raise ApiError(404, "Пользователь не найден")
+        if not verify_password(password or "", row["password_hash"]):
+            raise ApiError(401, "Неверный пароль")
+        c.execute("DELETE FROM messages WHERE author_id=?", (uid,))
+        c.execute("DELETE FROM dm_messages WHERE author_id=?", (uid,))
+        c.execute("DELETE FROM reactions WHERE user_id=?", (uid,))
+        c.execute("DELETE FROM friends WHERE user_id=? OR friend_id=?", (uid, uid))
+        c.execute("DELETE FROM members WHERE user_id=?", (uid,))
+        c.execute("DELETE FROM sessions WHERE user_id=?", (uid,))
+        c.execute("DELETE FROM users WHERE id=?", (uid,))
+
+
 def server_detail(c, uid: int, sid: int) -> dict:
     s = c.execute("SELECT * FROM servers WHERE id=?", (sid,)).fetchone()
     if not s or not is_member(c, sid, uid):
@@ -692,7 +755,6 @@ def voice_channel_ids(uid: int) -> List[int]:
             "WHERE m.user_id=? AND ch.type='voice'", (uid,))]
 
 
-# ───────────────────────────── сервисы: сообщения ─────────────────────────────
 def svc_create_channel_message(uid, channel_id, content, reply_to, attachments):
     cid = to_int(channel_id, "channel_id")
     content = clean_content(content)
@@ -804,7 +866,7 @@ def svc_react(uid: int, scope: str, mid: int, emoji):
             distinct = c.execute("SELECT COUNT(DISTINCT emoji) FROM reactions WHERE scope=? AND message_id=?",
                                  (scope, mid)).fetchone()[0]
             if not known and distinct >= 20:
-                raise ApiError(400, "Слишком много разных реакций на одном сообщении")
+                raise ApiError(400, "Слишком много разных реакций")
             c.execute("INSERT INTO reactions (scope, message_id, user_id, emoji, created_at) VALUES (?,?,?,?,?)",
                       (scope, mid, uid, emoji, now_ms()))
             added = True
@@ -823,7 +885,6 @@ def svc_typing_targets(uid: int, d: dict):
         return member_ids(c, ch["server_id"]), {"scope": "channel", "channel_id": ch["id"], "server_id": ch["server_id"]}
 
 
-# ───────────────────────────── сервисы: друзья и ЛС ─────────────────────────────
 def find_user_by_name(c, raw: str):
     raw = (raw or "").strip().lstrip("@")
     name, sep, tag = raw.partition("#")
@@ -929,7 +990,6 @@ def svc_list_dms(uid: int) -> list:
         return out
 
 
-# ───────────────────────────── сервисы: файлы ─────────────────────────────
 def svc_upload(uid: int, name: str, mime: str, data_b64: str) -> dict:
     name = (name or "file").strip()[:200] or "file"
     mime = (mime or "").strip()
@@ -946,7 +1006,7 @@ def svc_upload(uid: int, name: str, mime: str, data_b64: str) -> dict:
     if not raw:
         raise ApiError(400, "Пустой файл")
     if len(raw) > MAX_UPLOAD_BYTES:
-        raise ApiError(413, f"Файл слишком большой (максимум {MAX_UPLOAD_BYTES // (1024 * 1024)} МБ)")
+        raise ApiError(413, f"Файл слишком большой")
     fid = secrets.token_urlsafe(12)
     with db() as c:
         c.execute("INSERT INTO files (id, name, mime, size, data, owner_id, created_at) VALUES (?,?,?,?,?,?,?)",
@@ -954,7 +1014,6 @@ def svc_upload(uid: int, name: str, mime: str, data_b64: str) -> dict:
     return {"id": fid, "url": f"/files/{fid}", "name": name, "mime": mime, "size": len(raw)}
 
 
-# ───────────────────────────── WebSocket: рассылка ─────────────────────────────
 async def send_to(uid: int, text: str):
     ws = active_connections.get(uid)
     if ws is None:
@@ -989,7 +1048,6 @@ async def announce_presence(uid: int):
     await send_to(uid, ev("presence", {"user_id": uid, "status": status, "self": True}))
 
 
-# ───────────────────────────── WebSocket: голос ─────────────────────────────
 def _channel_audience(cid: int):
     with db() as c:
         ch = c.execute("SELECT server_id FROM channels WHERE id=?", (cid,)).fetchone()
@@ -1066,7 +1124,6 @@ async def ws_webrtc_signal(user: dict, d: dict):
     await send_to(to, ev("webrtc_signal", {"from": uid, "channel_id": cid, "signal": signal}))
 
 
-# ───────────────────────────── общая логика сообщений ─────────────────────────────
 async def do_send_channel(uid, channel_id, content, reply_to, attachments, nonce=None) -> dict:
     out, recipients = await run(svc_create_channel_message, uid, channel_id, content, reply_to, attachments)
     if nonce:
@@ -1101,7 +1158,6 @@ async def do_react(uid, scope, mid, emoji) -> dict:
     return {"added": added, "reactions": payload["reactions"]}
 
 
-# ───────────────────────────── WebSocket: обработчики ─────────────────────────────
 def _scope(d: dict) -> str:
     scope = d.get("scope", "channel")
     if scope not in ("channel", "dm"):
@@ -1183,7 +1239,6 @@ async def dispatch(user: dict, msg: dict):
         await send_to(user["id"], ev("error", {"event": etype, "detail": "Внутренняя ошибка сервера", "status": 500}))
 
 
-# ───────────────────────────── приложение ─────────────────────────────
 @asynccontextmanager
 async def lifespan(app_: FastAPI):
     init_db()
@@ -1206,7 +1261,6 @@ async def validation_error_handler(request, exc: RequestValidationError):
     return JSONResponse(status_code=422, content={"detail": "Некорректные данные" + (f" (поле: {field})" if field else "")})
 
 
-# ───────────────────────────── модели запросов ─────────────────────────────
 class RegisterIn(BaseModel):
     username: str
     password: str
@@ -1221,6 +1275,20 @@ class ProfileIn(BaseModel):
     avatar_url: Optional[str] = None
     bio: Optional[str] = None
     status: Optional[str] = None
+
+
+class PasswordIn(BaseModel):
+    old_password: str
+    new_password: str
+
+
+class UsernameIn(BaseModel):
+    new_username: str
+    password: str
+
+
+class DeleteIn(BaseModel):
+    password: str
 
 
 class ServerIn(BaseModel):
@@ -1265,7 +1333,6 @@ class UploadIn(BaseModel):
     data: str
 
 
-# ───────────────────────────── REST: страница, здоровье ─────────────────────────────
 @app.get("/")
 def index():
     if INDEX_PATH.exists():
@@ -1278,19 +1345,24 @@ def health():
     return {"ok": True}
 
 
-# ───────────────────────────── REST: авторизация ─────────────────────────────
 @app.post("/register")
-async def register(body: RegisterIn):
+async def register(body: RegisterIn, request: Request):
     row, joined = await run(svc_register, body.username, body.password)
+    token, jti = make_token(row["id"])
+    ip, ua = _client_meta(request)
+    await run(create_session, jti, row["id"], ip, ua)
     if joined:
         await broadcast(joined[1], ev("member_join", {"server_id": joined[0], "user": user_with_presence(row)}))
-    return {"token": make_token(row["id"]), "user": user_self(row)}
+    return {"token": token, "user": user_self(row)}
 
 
 @app.post("/login")
-async def login(body: LoginIn):
+async def login(body: LoginIn, request: Request):
     row = await run(svc_login, body.username, body.password)
-    return {"token": make_token(row["id"]), "user": user_self(row)}
+    token, jti = make_token(row["id"])
+    ip, ua = _client_meta(request)
+    await run(create_session, jti, row["id"], ip, ua)
+    return {"token": token, "user": user_self(row)}
 
 
 @app.get("/me")
@@ -1309,10 +1381,57 @@ async def patch_me(body: ProfileIn, user: dict = Depends(current_user)):
     return user_self(row)
 
 
+@app.post("/me/password")
+async def change_password(body: PasswordIn, user: dict = Depends(current_user)):
+    await run(svc_change_password, user["id"], body.old_password, body.new_password)
+    return {"ok": True}
+
+
+@app.post("/me/username")
+async def change_username(body: UsernameIn, user: dict = Depends(current_user)):
+    row = await run(svc_change_username, user["id"], body.new_username, body.password)
+    related = await run(get_related, user["id"])
+    await broadcast(related | {user["id"]}, ev("user_update", user_with_presence(row)))
+    return user_self(row)
+
+
+@app.get("/me/sessions")
+def get_sessions(user: dict = Depends(current_user)):
+    sessions = list_sessions(user["id"])
+    return {"current": user["_jti"], "sessions": sessions}
+
+
+@app.delete("/me/sessions/{jti}")
+async def kill_session(jti: str, user: dict = Depends(current_user)):
+    if jti == user["_jti"]:
+        raise ApiError(400, "Нельзя удалить текущую сессию через этот метод — используй выход")
+    await run(delete_session, user["id"], jti)
+    ws = active_connections.get(user["id"])
+    if ws and ws_tokens.get(user["id"]) == jti:
+        try:
+            await ws.close(code=4002)
+        except Exception:
+            pass
+    return {"ok": True}
+
+
+@app.delete("/me")
+async def delete_me(body: DeleteIn, user: dict = Depends(current_user)):
+    uid = user["id"]
+    await run(svc_delete_account, uid, body.password)
+    if uid in active_connections:
+        try:
+            await active_connections[uid].close(code=4002)
+        except Exception:
+            pass
+    return {"ok": True}
+
+
 @app.post("/logout")
 async def logout(user: dict = Depends(current_user)):
     uid = user["id"]
     await run(revoke_token, user["_jti"], user["_exp"])
+    await run(delete_session, uid, user["_jti"])
     ws = active_connections.get(uid)
     if ws is not None and ws_tokens.get(uid) == user["_jti"]:
         try:
@@ -1322,7 +1441,6 @@ async def logout(user: dict = Depends(current_user)):
     return {"ok": True}
 
 
-# ───────────────────────────── REST: серверы и каналы ─────────────────────────────
 @app.get("/servers")
 def list_servers(user: dict = Depends(current_user)):
     return svc_list_servers(user["id"])
@@ -1361,7 +1479,6 @@ async def create_channel(server_id: int, body: ChannelIn, user: dict = Depends(c
     return channel
 
 
-# ───────────────────────────── REST: сообщения каналов ─────────────────────────────
 @app.get("/channels/{channel_id}/messages")
 def channel_messages(channel_id: int, limit: int = Query(50, ge=1, le=100), before: Optional[int] = None,
                      user: dict = Depends(current_user)):
@@ -1390,7 +1507,6 @@ async def react_message(message_id: int, body: ReactIn, user: dict = Depends(cur
     return await do_react(user["id"], "channel", message_id, body.emoji)
 
 
-# ───────────────────────────── REST: друзья ─────────────────────────────
 @app.get("/friends")
 def list_friends(user: dict = Depends(current_user)):
     return svc_friends_list(user["id"])
@@ -1421,7 +1537,6 @@ async def friend_remove(user_id: int, user: dict = Depends(current_user)):
     return {"ok": True}
 
 
-# ───────────────────────────── REST: личные сообщения ─────────────────────────────
 @app.get("/dms")
 def list_dms(user: dict = Depends(current_user)):
     return svc_list_dms(user["id"])
@@ -1460,7 +1575,6 @@ async def react_dm_message(message_id: int, body: ReactIn, user: dict = Depends(
     return await do_react(user["id"], "dm", message_id, body.emoji)
 
 
-# ───────────────────────────── REST: файлы ─────────────────────────────
 @app.post("/upload")
 async def upload(body: UploadIn, user: dict = Depends(current_user)):
     return await run(svc_upload, user["id"], body.name, body.mime, body.data)
@@ -1486,7 +1600,6 @@ def download_file(file_id: str):
     return Response(content=bytes(row["data"]), media_type=mime, headers=headers)
 
 
-# ───────────────────────────── WebSocket ─────────────────────────────
 @app.websocket("/ws/{token}")
 async def websocket_endpoint(ws: WebSocket, token: str):
     await ws.accept()
@@ -1508,6 +1621,7 @@ async def websocket_endpoint(ws: WebSocket, token: str):
     await leave_voice(uid)
 
     try:
+        await run(touch_session, payload.get("jti", ""))
         cids = await run(voice_channel_ids, uid)
         voice = {str(cid): voice_participants(cid) for cid in cids if cid in voice_states}
         await ws.send_text(ev("ready", {"user": user_self(user), "voice_states": voice, "ice_servers": ICE_SERVERS}))
