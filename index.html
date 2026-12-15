@@ -1982,3 +1982,37 @@ $('refreshBtn').onclick = ()=>{
   else showFriends();
 };
 $('burger').onclick = ()=> $('app').classList.toggle('nav');
+
+/* ─── lightbox ─── */
+function openLb(u){ $('lbImg').src=u; $('lb').classList.add('on'); }
+
+/* ─── start ─── */
+(async ()=>{
+  if(!token){
+    $('aUser').value = localStorage.getItem(LAST_USER_KEY) || '';
+    showAuth();
+    return;
+  }
+  $('bootScreen').classList.add('on');
+  try{
+    me = await api('/me', {noAuthClear:true});
+    await boot();
+  }catch(e){
+    if(e.status === 401){
+      const lastUser = localStorage.getItem(LAST_USER_KEY) || '';
+      clearAuth();
+      $('aUser').value = lastUser;
+      toast('Сессия истекла — войди заново','err');
+      return;
+    }
+    $('bootScreen').innerHTML = '<div>Не удалось связаться с сервером</div>' +
+      '<button class="btn btn-primary" style="width:auto;padding:9px 16px" onclick="location.reload()">Повторить</button>';
+  }
+})();
+
+setInterval(()=>{ if(ws && ws.readyState===1) wsSend({type:'ping',data:{}}); }, 30000);
+
+document.addEventListener('click', ()=> getAudio(), { once: true });
+</script>
+</body>
+</html>
