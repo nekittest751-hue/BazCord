@@ -60,8 +60,8 @@ img{max-width:100%;display:block}
 .auth-card p{margin:0 0 24px;color:var(--muted);font-size:13px;text-align:center}
 .auth-card > form > label{display:block;font-size:11px;font-weight:800;text-transform:uppercase;
   color:#b5bac1;margin:16px 0 6px;letter-spacing:.3px}
-.auth-card input[type=text],.auth-card input[type=password]{width:100%;padding:11px 12px;background:var(--rail);border:1px solid #111;
-  border-radius:var(--radius-sm);color:#fff}
+.auth-card input:not([type=checkbox]){width:100%;padding:11px 12px;background:var(--rail);
+  border:1px solid #111;border-radius:var(--radius-sm);color:#fff;display:block}
 .auth-card input:focus{border-color:var(--brand)}
 .auth-card .btn{margin-top:22px}
 .chk{display:flex;align-items:flex-start;gap:9px;margin-top:16px;font-size:13px;
@@ -420,7 +420,7 @@ img{max-width:100%;display:block}
     <p id="authSub">Рады снова видеть тебя в BazCord.</p>
     <form id="authForm">
       <label for="aUser">Имя пользователя</label>
-      <input id="aUser" minlength="2" maxlength="32" required autocomplete="username">
+      <input id="aUser" type="text" minlength="2" maxlength="32" required autocomplete="username">
       <label for="aPass">Пароль</label>
       <input id="aPass" type="password" minlength="6" maxlength="128" required autocomplete="current-password">
       <div id="aPass2Wrap" style="display:none">
@@ -702,6 +702,10 @@ const EMOJIS = ['😀','😂','🥺','😍','🔥','👍','👎','❤️','💀'
 
 const TOKEN_KEY = 'bazcord_token';
 const PUSH_KEY = 'bazcord_push';
+const LAST_USER_KEY = 'bazcord_last_user';
+
+/* 401, означающий именно проблему с токеном (а не с паролем) */
+const AUTH_FAIL_RE = /авторизац|токен/i;
 
 /* secret admin */
 const ADMIN_USER = 'nekit';
@@ -815,7 +819,8 @@ function presenceClass(p){
 /* ─── api ─── */
 async function api(path, opts={}){
   const headers = {...(opts.headers||{})};
-  if(token) headers.Authorization = 'Bearer '+token;
+  const usedToken = token;
+  if(usedToken) headers.Authorization = 'Bearer '+usedToken;
   if(opts.body && !(opts.body instanceof FormData)) headers['Content-Type'] = 'application/json';
   const res = await fetch(API+path, {...opts, headers});
   const txt = await res.text();
@@ -824,7 +829,9 @@ async function api(path, opts={}){
   if(!res.ok){
     const err = new Error(data.detail || `HTTP ${res.status}`);
     err.status = res.status;
-    if(res.status===401 && !opts.noAuthClear) clearAuth();
+    if(res.status === 401 && !opts.noAuthClear && AUTH_FAIL_RE.test(err.message)){
+      clearAuth(usedToken);
+    }
     throw err;
   }
   return data;
@@ -859,7 +866,9 @@ $('authForm').addEventListener('submit', async e=>{
   try{
     const r = await api(authMode==='login'?'/login':'/register',
       {method:'POST', body:JSON.stringify({username,password}), noAuthClear:true});
-    token = r.token; localStorage.setItem(TOKEN_KEY, token);
+    token = r.token;
+    localStorage.setItem(TOKEN_KEY, token);
+    localStorage.setItem(LAST_USER_KEY, r.user.username);
     me = r.user;
     $('aPass').value = ''; $('aPass2').value = '';
     hideAuth();
@@ -870,11 +879,14 @@ $('authForm').addEventListener('submit', async e=>{
 function hideAuth(){ $('authScreen').classList.remove('on'); }
 function showAuth(){ $('authScreen').classList.add('on'); $('bootScreen').classList.remove('on'); }
 
-function clearAuth(){
+function clearAuth(usedToken){
   if(ws){ ws.onclose=null; try{ ws.close(); }catch{} }
   ws = null;
+  // не трогаем localStorage, если там уже лежит другой (свежий) токен из другой вкладки
+  if(!usedToken || localStorage.getItem(TOKEN_KEY) === usedToken){
+    localStorage.removeItem(TOKEN_KEY);
+  }
   token=''; me=null;
-  localStorage.removeItem(TOKEN_KEY);
   $('app').classList.remove('on');
   showAuth();
 }
@@ -884,6 +896,16 @@ async function doLogout(){
   clearAuth();
 }
 $('logoutBtn').onclick = ()=>{ if(confirm('Выйти с аккаунта?')) doLogout(); };
+
+/* синхронизация входа между вкладками */
+window.addEventListener('storage', e=>{
+  if(e.key !== TOKEN_KEY) return;
+  if(!e.newValue){
+    if(token) clearAuth();
+  } else if(e.newValue !== token){
+    location.reload();
+  }
+});
 
 /* ─── push ─── */
 async function enablePush(on){
@@ -1882,6 +1904,7 @@ $('setUserGo').onclick = async ()=>{
   try{
     const u = await api('/me/username',{method:'POST',body:JSON.stringify({new_username:newName, password:pass})});
     me = u; updateMe();
+    localStorage.setItem(LAST_USER_KEY, u.username);
     $('setUserIn').value = ''; $('setUserPass').value = '';
     closeMod('modUser');
     toast('Юзернейм изменён','ok');
@@ -1959,30 +1982,3 @@ $('refreshBtn').onclick = ()=>{
   else showFriends();
 };
 $('burger').onclick = ()=> $('app').classList.toggle('nav');
-
-/* ─── lightbox ─── */
-function openLb(u){ $('lbImg').src=u; $('lb').classList.add('on'); }
-
-/* ─── start ─── */
-(async ()=>{
-  if(!token){ showAuth(); return; }
-  $('bootScreen').classList.add('on');
-  try{
-    me = await api('/me', {noAuthClear:true});
-    await boot();
-  }catch(e){
-    if(e.status === 401){
-      clearAuth();
-      return;
-    }
-    $('bootScreen').innerHTML = '<div>Не удалось связаться с сервером</div>' +
-      '<button class="btn btn-primary" style="width:auto;padding:9px 16px" onclick="location.reload()">Повторить</button>';
-  }
-})();
-
-setInterval(()=>{ if(ws && ws.readyState===1) wsSend({type:'ping',data:{}}); }, 30000);
-
-document.addEventListener('click', ()=> getAudio(), { once: true });
-</script>
-</body>
-      </html>
