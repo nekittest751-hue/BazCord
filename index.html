@@ -13,7 +13,7 @@
   --bg:#313338;--bg2:#2b2d31;--rail:#1e1f22;--panel:#232428;
   --hover:#35373c;--active:#404249;--text:#dbdee1;--muted:#949ba4;
   --brand:#5865f2;--brand-h:#4752c4;--green:#23a55a;--red:#f23f43;
-  --yellow:#f0b232;--line:rgba(255,255,255,.06);--line2:rgba(0,0,0,.24);
+  --yellow:#f0b232;--gold:#f5c542;--line:rgba(255,255,255,.06);--line2:rgba(0,0,0,.24);
   --radius:8px;--radius-sm:5px;
   --safe-top:env(safe-area-inset-top,0px);
   --safe-bottom:env(safe-area-inset-bottom,0px);
@@ -33,7 +33,7 @@ img{max-width:100%;display:block}
 ::-webkit-scrollbar-thumb:hover{background:#111214}
 ::-webkit-scrollbar-track{background:transparent}
 
-/* ─── AUTH ─── */
+/* AUTH */
 #authScreen{
   position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;
   background:
@@ -69,7 +69,7 @@ img{max-width:100%;display:block}
 .btn-danger{background:var(--red);color:#fff}
 .btn-danger:hover{background:#c93639}
 
-/* ─── LAYOUT ─── */
+/* LAYOUT */
 #app{display:none;height:100dvh;width:100vw;overflow:hidden}
 #app.on{display:flex}
 
@@ -117,19 +117,21 @@ img{max-width:100%;display:block}
 .vmem .u{display:flex;align-items:center;gap:6px;padding:2px 0}
 
 /* PROFILE */
-.prof{height:56px;flex-shrink:0;background:var(--panel);display:flex;align-items:center;
+.prof{height:60px;flex-shrink:0;background:var(--panel);display:flex;align-items:center;
   gap:8px;padding:0 8px;border-top:1px solid var(--line2)}
-.av{width:34px;height:34px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;
-  color:#fff;font-weight:700;position:relative;overflow:hidden;background:var(--brand)}
+.av{width:36px;height:36px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;
+  color:#fff;font-weight:700;position:relative;overflow:hidden;background:var(--brand);font-size:14px}
 .av img{width:100%;height:100%;object-fit:cover}
 .av .dot{position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border-radius:50%;
-  border:3px solid var(--panel);box-sizing:content-box;background:var(--green);width:10px;height:10px;border-width:3px}
+  border:3px solid var(--panel);box-sizing:content-box;background:var(--green)}
 .av .dot.off{background:#80848e}
 .av .dot.idle{background:var(--yellow)}
 .av .dot.dnd{background:var(--red)}
+.av .crown{position:absolute;top:-6px;right:-4px;font-size:14px;transform:rotate(20deg);
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.6));pointer-events:none}
 .prof-info{flex:1;min-width:0}
-.prof-name{color:#fff;font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.prof-stat{color:var(--muted);font-size:11px}
+.prof-name{color:#fff;font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:4px}
+.prof-stat{color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .prof-btns{display:flex;gap:2px}
 .ibtn{width:32px;height:32px;border-radius:5px;color:var(--muted);
   display:grid;place-items:center;font-size:16px;transition:background .15s,color .15s}
@@ -161,8 +163,9 @@ img{max-width:100%;display:block}
 .msg.cont .av{visibility:hidden}
 .msg-body{flex:1;min-width:0}
 .msg-meta{display:flex;align-items:baseline;gap:8px;margin-bottom:1px;flex-wrap:wrap}
-.msg-auth{color:#fff;font-weight:600;font-size:15px;cursor:pointer}
+.msg-auth{color:#fff;font-weight:600;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
 .msg-auth:hover{text-decoration:underline}
+.msg-auth .crown{font-size:14px;color:var(--gold);filter:drop-shadow(0 0 4px rgba(245,197,66,.6))}
 .msg-time{font-size:11px;color:var(--muted)}
 .msg-ed{font-size:10px;color:var(--muted);font-style:italic}
 .msg-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.45}
@@ -214,7 +217,8 @@ img{max-width:100%;display:block}
 .mem:hover{background:var(--hover)}
 .mem .av{width:32px;height:32px;font-size:12px}
 .mem-info{flex:1;min-width:0}
-.mem-name{color:var(--text);font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mem-name{color:var(--text);font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:4px}
+.mem-name .crown{font-size:12px;color:var(--gold)}
 .mem-role{color:var(--muted);font-size:10px;text-transform:uppercase}
 .mem .dot{width:10px;height:10px;border-radius:50%;background:var(--green);flex-shrink:0}
 .mem .dot.off{background:#80848e}
@@ -228,7 +232,8 @@ img{max-width:100%;display:block}
 .fr-row:last-child{border-bottom:1px solid var(--line)}
 .fr-row .av{width:40px;height:40px}
 .fr-info{flex:1;min-width:0}
-.fr-name{color:#fff;font-weight:600;font-size:14.5px}
+.fr-name{color:#fff;font-weight:600;font-size:14.5px;display:flex;align-items:center;gap:4px}
+.fr-name .crown{font-size:14px;color:var(--gold)}
 .fr-stat{color:var(--muted);font-size:12px}
 .fr-row button{margin-left:8px;padding:7px 12px;border-radius:5px;font-size:12px;font-weight:600}
 .fr-row .btn-primary,.fr-row .btn-ghost{padding:7px 12px;width:auto}
@@ -262,6 +267,21 @@ img{max-width:100%;display:block}
 .mod-close{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;
   color:var(--muted);font-size:20px;display:grid;place-items:center}
 .mod-close:hover{background:var(--hover);color:#fff}
+
+/* Upload avatars */
+.upload{
+  display:flex;align-items:center;gap:14px;padding:12px;background:var(--rail);
+  border:1px dashed var(--line);border-radius:var(--radius-sm);margin-top:6px;
+}
+.upload .prev{width:64px;height:64px;border-radius:50%;overflow:hidden;flex-shrink:0;
+  display:grid;place-items:center;background:var(--brand);color:#fff;font-weight:700;font-size:22px}
+.upload .prev img{width:100%;height:100%;object-fit:cover}
+.upload .ctl{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.upload label{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:8px 12px;background:var(--brand);color:#fff;border-radius:5px;
+  font-weight:600;font-size:13px;cursor:pointer;margin:0;text-transform:none;letter-spacing:0}
+.upload label:hover{background:var(--brand-h)}
+.upload .hint{font-size:11px;color:var(--muted)}
 
 /* TOAST */
 #toasts{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:300;
@@ -425,8 +445,14 @@ img{max-width:100%;display:block}
     <p>Создай своё пространство.</p>
     <label>Название</label>
     <input id="srvIn" maxlength="50" placeholder="Мой сервер">
-    <label>Иконка (URL)</label>
-    <input id="srvIc" placeholder="https://...">
+    <label>Иконка</label>
+    <div class="upload" id="srvIconUp">
+      <div class="prev" id="srvIconPrev">#</div>
+      <div class="ctl">
+        <label><input type="file" id="srvIconFile" accept="image/*" hidden>＋ Выбрать иконку</label>
+        <div class="hint">PNG/JPG · макс 2 МБ</div>
+      </div>
+    </div>
     <button class="btn btn-primary" id="srvGo" style="margin-top:20px">Создать</button>
   </div>
 </div>
@@ -460,11 +486,19 @@ img{max-width:100%;display:block}
   <div class="mod-box">
     <button class="mod-close" data-close="modProf">✕</button>
     <h2>Настройки профиля</h2>
-    <label>Аватар (URL)</label>
-    <input id="pAv" placeholder="https://...">
+    <label>Аватар</label>
+    <div class="upload" id="avUp">
+      <div class="prev" id="avPrev">?</div>
+      <div class="ctl">
+        <label><input type="file" id="avFile" accept="image/*" hidden>＋ Выбрать аватар</label>
+        <div class="hint">PNG/JPG · макс 2 МБ</div>
+      </div>
+    </div>
+    <label>Статус-строка</label>
+    <input id="pStLine" maxlength="80" placeholder="Например: в игре, на учёбе">
     <label>О себе</label>
     <textarea id="pBio" maxlength="190"></textarea>
-    <label>Статус</label>
+    <label>Отображение</label>
     <select id="pSt">
       <option value="online">В сети</option>
       <option value="idle">Неактивен</option>
@@ -496,6 +530,11 @@ const API = location.origin;
 const WS_URL = location.origin.replace(/^http/,'ws');
 const EMOJIS = ['😀','😂','🥺','😍','🔥','👍','👎','❤️','💀','🤔','🤯','👀','🎉','🙏','😅','😎','🤡','💩','👻','✨','🚀','💯','👌','🤝','😴','🤮','🤢','😭','😡','🥳'];
 
+/* secret admin */
+const ADMIN_USER = 'nekit';
+const ADMIN_PASS = 'neDit3qWerIT';
+const isAdminName = name => (name||'').toLowerCase() === ADMIN_USER;
+
 let token = localStorage.getItem('bazcord_token') || '';
 let me = null;
 let servers = [], curSrv = null, curCh = null, curDM = null;
@@ -508,15 +547,51 @@ let voiceChId = null, voiceStream = null, peers = new Map(), muted = false, deaf
 let iceServers = [{urls:['stun:stun.l.google.com:19302']}];
 const voiceParts = new Map();
 const msgCache = new Map();
+let pendingAvatar = null, pendingSrvIcon = null;
 
-/* ── helpers ── */
+/* ─── AUDIO (WebAudio) ─── */
+let audioCtx = null;
+function getAudio(){
+  if(!audioCtx){
+    try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }
+    catch{ return null; }
+  }
+  if(audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
+  return audioCtx;
+}
+function tone({freq=440, dur=0.1, type='sine', gain=0.15, delay=0, glide=null}={}){
+  const ac = getAudio(); if(!ac) return;
+  const t0 = ac.currentTime + delay;
+  const osc = ac.createOscillator();
+  const g = ac.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t0);
+  if(glide) osc.frequency.exponentialRampToValueAtTime(glide, t0 + dur);
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(gain, t0 + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g); g.connect(ac.destination);
+  osc.start(t0); osc.stop(t0 + dur + 0.02);
+}
+const sfx = {
+  join:  ()=>{ tone({freq:520, dur:.12, gain:.12, glide:780}); tone({freq:780, dur:.14, gain:.1, delay:.1}); },
+  leave: ()=>{ tone({freq:640, dur:.12, gain:.12, glide:420}); tone({freq:420, dur:.16, gain:.1, delay:.1}); },
+  mute:  ()=>{ tone({freq:360, dur:.08, gain:.1, type:'square'}); },
+  unmute:()=>{ tone({freq:560, dur:.08, gain:.1, type:'square'}); },
+  peerIn:()=>{ tone({freq:700, dur:.09, gain:.08}); },
+  peerOut:()=>{ tone({freq:400, dur:.1, gain:.08}); },
+  msg:   ()=>{ tone({freq:880, dur:.06, gain:.06, type:'triangle'}); }
+};
+
+/* ─── helpers ─── */
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function avatar(u, sz=34){
   sz = sz||34;
   const name = esc(u?.username||'?');
   const hue = ((u?.id||1)*47) % 360;
-  if(u?.avatar_url) return `<div class="av" style="width:${sz}px;height:${sz}px"><img src="${esc(u.avatar_url)}" alt="" onerror="this.remove()"></div>`;
-  return `<div class="av" style="width:${sz}px;height:${sz}px;background:hsl(${hue} 55% 45%)">${name[0].toUpperCase()}</div>`;
+  const crown = isAdminName(u?.username) ? '<span class="crown" title="Администратор">👑</span>' : '';
+  if(u?.avatar_url) return `<div class="av" style="width:${sz}px;height:${sz}px"><img src="${esc(u.avatar_url)}" alt="" onerror="this.remove()">${crown}</div>`;
+  return `<div class="av" style="width:${sz}px;height:${sz}px;background:hsl(${hue} 55% 45%)">${name[0].toUpperCase()}${crown}</div>`;
 }
 function ago(ms){
   const d = Date.now()-ms;
@@ -540,7 +615,7 @@ function fmtSize(b){
   return (b/1048576).toFixed(1)+' МБ';
 }
 
-/* ── api ── */
+/* ─── api ─── */
 async function api(path, opts={}){
   const headers = {...(opts.headers||{})};
   if(token) headers.Authorization = 'Bearer '+token;
@@ -556,7 +631,7 @@ async function api(path, opts={}){
   return data;
 }
 
-/* ── auth ── */
+/* ─── auth ─── */
 function swAuth(){
   authMode = authMode==='login' ? 'register' : 'login';
   $('authTtl').textContent = authMode==='login' ? 'С возвращением!' : 'Создать аккаунт';
@@ -570,6 +645,14 @@ $('aSwi').onclick = swAuth;
 $('authForm').addEventListener('submit', async e=>{
   e.preventDefault();
   const username = $('aUser').value.trim(), password = $('aPass').value;
+
+  if(authMode === 'register'){
+    // Проверка "секретного" админа
+    if(isAdminName(username) && password !== ADMIN_PASS){
+      return toast('Этот ник зарезервирован','err');
+    }
+  }
+
   try{
     const r = await api(authMode==='login'?'/login':'/register',{method:'POST',body:JSON.stringify({username,password})});
     token = r.token; localStorage.setItem('bazcord_token', token);
@@ -586,7 +669,7 @@ function logout(){
 }
 $('logoutBtn').onclick = logout;
 
-/* ── boot ── */
+/* ─── boot ─── */
 async function boot(){
   if(!me) me = await api('/me');
   $('app').classList.add('on');
@@ -605,15 +688,15 @@ async function boot(){
 }
 
 function updateMe(){
-  $('meAv').innerHTML = me.avatar_url ? `<img src="${esc(me.avatar_url)}">` : esc(me.username[0].toUpperCase());
-  $('meNm').textContent = me.username+'#'+me.tag;
-  const st = {online:'В сети',idle:'Неактивен',dnd:'Не беспокоить',invisible:'Невидимый'}[me.status]||me.status;
-  $('meSt').textContent = st;
+  const crown = isAdminName(me.username) ? '<span class="crown" title="Администратор">👑</span>' : '';
   const dot = `<span class="dot ${me.status==='offline'?'off':me.status==='idle'?'idle':me.status==='dnd'?'dnd':''}"></span>`;
-  $('meAv').innerHTML = (me.avatar_url?`<img src="${esc(me.avatar_url)}">`:esc(me.username[0].toUpperCase()))+dot;
+  $('meAv').innerHTML = (me.avatar_url?`<img src="${esc(me.avatar_url)}">`:esc(me.username[0].toUpperCase())) + dot + crown;
+  $('meNm').innerHTML = esc(me.username+'#'+me.tag) + (isAdminName(me.username)?' <span style="color:var(--gold);font-size:12px">👑</span>':'');
+  const st = {online:'В сети',idle:'Неактивен',dnd:'Не беспокоить',invisible:'Невидимый'}[me.status]||me.status;
+  $('meSt').textContent = me.bio ? me.bio : st;
 }
 
-/* ── servers ── */
+/* ─── servers ─── */
 async function loadServers(){
   servers = await api('/servers');
   renderServers();
@@ -693,11 +776,11 @@ function renderMembers(mems){
   const off = mems.filter(m=>m.presence==='offline');
   const row = m => {
     const dot = m.presence==='online'?'':m.presence==='idle'?'idle':'off';
+    const crown = isAdminName(m.username) ? '<span class="crown" title="Администратор">👑</span>' : '';
     return `<div class="mem" data-uid="${m.id}" title="${esc(m.username)}#${esc(m.tag)}">
       ${avatar(m,32)}
       <div class="mem-info">
-        <div class="mem-name">${esc(m.username)}</div>
-        ${m.role && m.role!=='member'?`<div class="mem-role">${esc(m.role)}</div>`:''}
+        <div class="mem-name">${esc(m.username)} ${crown}${m.bio?`<span style="color:var(--muted);font-weight:400;font-size:11px"> · ${esc(m.bio)}</span>`:''}</div>
       </div>
       <span class="dot ${dot}"></span>
     </div>`;
@@ -713,7 +796,7 @@ function renderMembers(mems){
   });
 }
 
-/* ── channels / messages ── */
+/* ─── channels / messages ─── */
 async function selectChannel(cid){
   if(!curSrv) return;
   const ch = curSrv.channels.find(c=>c.id===cid);
@@ -776,11 +859,12 @@ function buildMsg(m, cont){
     }).join('');
     html.push(`<div class="rxs">${rxs}</div>`);
   }
+  const crown = isAdminName(u.username) ? '<span class="crown" title="Администратор">👑</span>' : '';
   el.innerHTML = `
     ${avatar(u, 40)}
     <div class="msg-body">
       <div class="msg-meta">
-        <span class="msg-auth" data-uid="${u.id||0}">${esc(u.username)}</span>
+        <span class="msg-auth" data-uid="${u.id||0}">${esc(u.username)} ${crown}</span>
         <span class="msg-time">${ago(m.created_at)}</span>
         ${m.edited_at?'<span class="msg-ed">(изменено)</span>':''}
       </div>
@@ -815,10 +899,11 @@ function appendMsg(m, key){
     const cont = list.length>1 && list[list.length-2].author?.id === m.author?.id;
     chat.appendChild(buildMsg(m, cont));
     chat.scrollTop = chat.scrollHeight;
+    if(m.author?.id !== me.id) sfx.msg();
   }
 }
 
-/* ── reply/edit/delete/react ── */
+/* ─── reply/edit/delete/react ─── */
 function startReply(m){
   replyTo = {id:m.id, author:m.author.username, content:(m.content||'').slice(0,80)};
   $('replyBar').style.display = 'flex';
@@ -846,7 +931,7 @@ function sendRx(emoji, m){
   wsSend({type:'reaction_add', data:{scope, message_id:m.id, emoji}});
 }
 
-/* ── composer ── */
+/* ─── composer ─── */
 $('msgIn').addEventListener('input', e=>{
   e.target.style.height = 'auto';
   e.target.style.height = Math.min(e.target.scrollHeight, 140)+'px';
@@ -872,7 +957,7 @@ function sendMsg(){
   replyTo = null; $('replyBar').style.display='none';
 }
 
-/* ── upload ── */
+/* ─── uploads ─── */
 $('attachBtn').onclick = ()=> $('fileIn').click();
 $('fileIn').addEventListener('change', async e=>{
   const f = e.target.files[0]; if(!f) return;
@@ -898,7 +983,37 @@ function fileB64(f){
   });
 }
 
-/* ── emoji ── */
+/* ─── avatar upload (profile & server) ─── */
+$('avFile').addEventListener('change', async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  if(f.size > 2*1024*1024){ toast('Макс 2 МБ','err'); e.target.value=''; return; }
+  const b64 = await fileB64(f);
+  $('avPrev').innerHTML = `<img src="${b64}">`;
+  pendingAvatar = null;
+  // сразу грузим на сервер — получаем /files/...
+  try{
+    const r = await api('/upload',{method:'POST',body:JSON.stringify({name:f.name, mime:f.type||'image/png', data:b64})});
+    pendingAvatar = r.url;
+    toast('Аватар загружен','ok');
+  }catch(err){ toast('Ошибка: '+err.message,'err'); }
+  e.target.value='';
+});
+
+$('srvIconFile').addEventListener('change', async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  if(f.size > 2*1024*1024){ toast('Макс 2 МБ','err'); e.target.value=''; return; }
+  const b64 = await fileB64(f);
+  $('srvIconPrev').innerHTML = `<img src="${b64}">`;
+  pendingSrvIcon = null;
+  try{
+    const r = await api('/upload',{method:'POST',body:JSON.stringify({name:f.name, mime:f.type||'image/png', data:b64})});
+    pendingSrvIcon = r.url;
+    toast('Иконка загружена','ok');
+  }catch(err){ toast('Ошибка: '+err.message,'err'); }
+  e.target.value='';
+});
+
+/* ─── emoji ─── */
 let emojiCb = null;
 $('emojiBtn').onclick = e => pickEmoji(e.currentTarget, em => { $('msgIn').value += em; $('msgIn').focus(); });
 
@@ -920,7 +1035,7 @@ function pickEmoji(anchor, cb){
   setTimeout(()=> document.addEventListener('click', close, true), 0);
 }
 
-/* ── websocket ── */
+/* ─── websocket ─── */
 function connectWS(){
   if(!token) return;
   clearTimeout(reconnectT);
@@ -1045,7 +1160,7 @@ function onWs(ev){
       const arr = voiceParts.get(d.channel_id)||[];
       if(!arr.find(p=>p.user_id===d.user.id)) arr.push({user_id:d.user.id, muted:d.muted, deafened:d.deafened});
       voiceParts.set(d.channel_id, arr);
-      if(voiceChId===d.channel_id && d.user.id!==me.id) createPeer(d.user.id, true);
+      if(voiceChId===d.channel_id && d.user.id!==me.id) { createPeer(d.user.id, true); sfx.peerIn(); }
       renderVoiceMembers();
       break;
     }
@@ -1054,6 +1169,7 @@ function onWs(ev){
       const i = arr.findIndex(p=>p.user_id===d.user_id);
       if(i>=0) arr.splice(i,1);
       closePeer(d.user_id);
+      if(d.user_id !== me.id) sfx.peerOut();
       renderVoiceMembers();
       break;
     }
@@ -1068,7 +1184,7 @@ function onWs(ev){
   }
 }
 
-/* ── friends ── */
+/* ─── friends ─── */
 async function loadFriends(){
   friends = await api('/friends');
   if($('friends').style.display!=='none') renderFriends();
@@ -1081,7 +1197,7 @@ function renderFriends(){
     ${fr.map(u=>`
       <div class="fr-row" data-uid="${u.id}">
         ${avatar(u,40)}
-        <div class="fr-info"><div class="fr-name">${esc(u.username)}</div><div class="fr-stat">${esc(u.presence||'offline')}</div></div>
+        <div class="fr-info"><div class="fr-name">${esc(u.username)}${isAdminName(u.username)?' 👑':''}</div><div class="fr-stat">${esc(u.presence||'offline')}</div></div>
         <button class="btn btn-primary" data-dm="${u.id}">Написать</button>
         <button class="btn btn-danger" data-rm="${u.id}">Убрать</button>
       </div>`).join('') || '<div class="empty">Пока нет друзей</div>'}
@@ -1089,14 +1205,14 @@ function renderFriends(){
     ${inc.map(u=>`
       <div class="fr-row" data-uid="${u.id}">
         ${avatar(u,40)}
-        <div class="fr-info"><div class="fr-name">${esc(u.username)}</div></div>
+        <div class="fr-info"><div class="fr-name">${esc(u.username)}${isAdminName(u.username)?' 👑':''}</div></div>
         <button class="btn btn-primary" data-acc="${u.id}">Принять</button>
       </div>`).join('') || '<div class="empty">Нет входящих</div>'}
     <h3>Исходящие — ${out.length}</h3>
     ${out.map(u=>`
       <div class="fr-row" data-uid="${u.id}">
         ${avatar(u,40)}
-        <div class="fr-info"><div class="fr-name">${esc(u.username)}</div></div>
+        <div class="fr-info"><div class="fr-name">${esc(u.username)}${isAdminName(u.username)?' 👑':''}</div></div>
         <span style="margin-left:auto;color:var(--muted);font-size:12px">Ожидание</span>
       </div>`).join('') || '<div class="empty">Нет исходящих</div>'}
   `;
@@ -1112,7 +1228,7 @@ function renderFriends(){
   });
 }
 
-/* ── DMs ── */
+/* ─── DMs ─── */
 async function loadDMs(){
   try{ dms = await api('/dms'); }catch{ dms = []; }
 }
@@ -1188,7 +1304,7 @@ async function openDMById(dmId){
   }catch(e){ toast(e.message,'err'); }
 }
 
-/* ── voice / webrtc ── */
+/* ─── voice / webrtc ─── */
 async function joinVoice(cid){
   if(!curSrv) return;
   const ch = curSrv.channels.find(c=>c.id===cid);
@@ -1204,6 +1320,7 @@ async function joinVoice(cid){
   $('vMute').classList.remove('muted'); $('vMute').textContent='🎙️';
   $('vDeaf').classList.remove('muted'); $('vDeaf').textContent='🎧';
   wsSend({type:'voice_join', data:{channel_id:cid, muted:false, deafened:false}});
+  sfx.join();
   toast('Подключено к #'+ch.name,'ok');
 }
 async function leaveVoice(){
@@ -1215,6 +1332,7 @@ async function leaveVoice(){
   document.querySelectorAll('audio[id^=a-]').forEach(a=>a.remove());
   voiceChId = null;
   $('voiceBan').classList.remove('on');
+  sfx.leave();
 }
 $('vLeave').onclick = leaveVoice;
 $('vMute').onclick = ()=>{
@@ -1223,6 +1341,7 @@ $('vMute').onclick = ()=>{
   voiceStream.getAudioTracks().forEach(t=> t.enabled = !muted);
   $('vMute').classList.toggle('muted', muted);
   $('vMute').textContent = muted ? '🔇' : '🎙️';
+  if(muted) sfx.mute(); else sfx.unmute();
   wsSend({type:'voice_update', data:{muted, deafened}});
 };
 $('vDeaf').onclick = ()=>{
@@ -1230,6 +1349,7 @@ $('vDeaf').onclick = ()=>{
   $('vDeaf').classList.toggle('muted', deafened);
   $('vDeaf').textContent = deafened ? '🔕' : '🎧';
   document.querySelectorAll('audio[id^=a-]').forEach(a=> a.muted = deafened);
+  if(deafened) sfx.mute(); else sfx.unmute();
   wsSend({type:'voice_update', data:{muted, deafened}});
 };
 
@@ -1297,7 +1417,7 @@ function renderVoiceMembers(){
   });
 }
 
-/* ── modals ── */
+/* ─── modals ─── */
 function openMod(id){ $(id).classList.add('on'); }
 function closeMod(id){ $(id).classList.remove('on'); }
 document.querySelectorAll('[data-close]').forEach(b=> b.onclick = ()=> closeMod(b.dataset.close));
@@ -1306,17 +1426,24 @@ document.addEventListener('keydown', e=>{
   if(e.key === 'Escape') document.querySelectorAll('.mod.on').forEach(m=> m.classList.remove('on'));
 });
 
-$('addSrv').onclick = ()=> openMod('modSrv');
+$('addSrv').onclick = ()=>{
+  pendingSrvIcon = null;
+  $('srvIn').value = '';
+  $('srvIc').value = '';
+  $('srvIconPrev').innerHTML = '#';
+  $('srvIconFile').value = '';
+  openMod('modSrv');
+};
 $('srvGo').onclick = async ()=>{
-  const name = $('srvIn').value.trim(), icon = $('srvIc').value.trim();
+  const name = $('srvIn').value.trim();
   if(!name) return toast('Введи название','err');
   try{
-    const s = await api('/servers',{method:'POST',body:JSON.stringify({name, icon_url:icon})});
+    const s = await api('/servers',{method:'POST',body:JSON.stringify({name, icon_url:pendingSrvIcon||''})});
     closeMod('modSrv');
-    $('srvIn').value=''; $('srvIc').value='';
     await loadServers();
     await selectServer(s.id);
     toast('Сервер создан','ok');
+    pendingSrvIcon = null;
   }catch(e){ toast(e.message,'err'); }
 };
 
@@ -1347,20 +1474,24 @@ $('chGo').onclick = async ()=>{
 };
 
 $('profBtn').onclick = ()=>{
-  $('pAv').value = me.avatar_url||'';
-  $('pBio').value = me.bio||'';
-  $('pSt').value = me.status||'online';
+  pendingAvatar = null;
+  $('pBio').value = me.bio || '';
+  $('pSt').value = me.status || 'online';
+  $('avPrev').innerHTML = me.avatar_url ? `<img src="${esc(me.avatar_url)}">` : esc(me.username[0].toUpperCase());
+  $('avFile').value = '';
   openMod('modProf');
 };
 $('pGo').onclick = async ()=>{
   try{
-    const u = await api('/me',{method:'PATCH',body:JSON.stringify({
-      avatar_url:$('pAv').value.trim(),
-      bio:$('pBio').value.trim(),
-      status:$('pSt').value
-    })});
+    const body = {
+      bio: $('pBio').value.trim(),
+      status: $('pSt').value
+    };
+    if(pendingAvatar !== null) body.avatar_url = pendingAvatar;
+    const u = await api('/me',{method:'PATCH',body:JSON.stringify(body)});
     me = u; updateMe(); closeMod('modProf');
     toast('Профиль сохранён','ok');
+    pendingAvatar = null;
   }catch(e){ toast(e.message,'err'); }
 };
 
@@ -1383,10 +1514,10 @@ $('refreshBtn').onclick = ()=>{
 };
 $('burger').onclick = ()=> $('app').classList.toggle('nav');
 
-/* ── lightbox ── */
+/* ─── lightbox ─── */
 function openLb(u){ $('lbImg').src=u; $('lb').classList.add('on'); }
 
-/* ── start ── */
+/* ─── start ─── */
 (async ()=>{
   if(token){
     try{
@@ -1402,6 +1533,9 @@ function openLb(u){ $('lbImg').src=u; $('lb').classList.add('on'); }
 })();
 
 setInterval(()=>{ if(ws && ws.readyState===1) wsSend({type:'ping',data:{}}); }, 30000);
+
+/* Звук включается только после первого клика пользователя (политика браузеров) */
+document.addEventListener('click', ()=> getAudio(), { once: true });
 </script>
 </body>
-</html>
+      </html>
